@@ -111,32 +111,84 @@ jobs:
               f.write(content)
           EOF
 
-      - name: Generate full-bleed launcher icons (no white frame)
+      - name: Generate adaptive full-bleed launcher icons
         run: |
           python3 - << 'EOF'
-          import os, shutil
+          import os
           from PIL import Image
 
           res_dir = "android/app/src/main/res"
           anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
-          if os.path.exists(anydpi):
-              shutil.rmtree(anydpi)
+          os.makedirs(anydpi, exist_ok=True)
+          values_dir = os.path.join(res_dir, "values")
+          os.makedirs(values_dir, exist_ok=True)
 
-          if os.path.exists("icon.png"):
-              img = Image.open("icon.png").convert("RGBA")
-              sizes = {
+          # Чёрный фон вместо белого для адаптивной иконки
+          with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#000000</color>\n</resources>\n')
+
+          # XML адаптивной иконки
+          adaptive_xml = '''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://android.com">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          '''
+          with open(os.path.join(anydpi, "ic_launcher.xml"), "w", encoding="utf-8") as f:
+              f.write(adaptive_xml)
+          with open(os.path.join(anydpi, "ic_launcher_round.xml"), "w", encoding="utf-8") as f:
+              f.write(adaptive_xml)
+
+          # Ищем файл иконки в корне репозитория
+          icon_file = None
+          for candidate in ["icon.png", "icon.jpg", "icon.jpeg", "Icon.png"]:
+              if os.path.exists(candidate):
+                  icon_file = candidate
+                  break
+
+          if icon_file:
+              img = Image.open(icon_file).convert("RGBA")
+              # Обрезаем до квадрата по центру, если картинка прямоугольная
+              w, h = img.size
+              side = min(w, h)
+              img = img.crop(((w - side) // 2, (h - side) // 2, (w + side) // 2, (h + side) // 2))
+
+              # Размеры foreground для адаптивных иконок (108dp базовый холст)
+              fg_sizes = {
+                  "mipmap-mdpi": 108,
+                  "mipmap-hdpi": 162,
+                  "mipmap-xhdpi": 216,
+                  "mipmap-xxhdpi": 324,
+                  "mipmap-xxxhdpi": 432
+              }
+              # Размеры обычных иконок для старых Android
+              legacy_sizes = {
                   "mipmap-mdpi": 48,
                   "mipmap-hdpi": 72,
                   "mipmap-xhdpi": 96,
                   "mipmap-xxhdpi": 144,
                   "mipmap-xxxhdpi": 192
               }
-              for folder, size in sizes.items():
+
+              for folder in fg_sizes:
                   target_dir = os.path.join(res_dir, folder)
                   os.makedirs(target_dir, exist_ok=True)
-                  resized = img.resize((size, size), Image.Resampling.LANCZOS)
-                  resized.save(os.path.join(target_dir, "ic_launcher.png"))
-                  resized.save(os.path.join(target_dir, "ic_launcher_round.png"))
+
+                  # Заполняем весь холст foreground с небольшим масштабом, чтобы маска лаунчера обрезала ровно по краям черепа
+                  fg_size = fg_sizes[folder]
+                  canvas = Image.new("RGBA", (fg_size, fg_size), (0, 0, 0, 255))
+                  inner = int(fg_size * 0.84)
+                  resized_fg = img.resize((inner, inner), Image.Resampling.LANCZOS)
+                  offset = (fg_size - inner) // 2
+                  canvas.paste(resized_fg, (offset, offset), resized_fg)
+                  canvas.save(os.path.join(target_dir, "ic_launcher_foreground.png"))
+
+                  leg_size = legacy_sizes[folder]
+                  resized_leg = img.resize((leg_size, leg_size), Image.Resampling.LANCZOS)
+                  resized_leg.save(os.path.join(target_dir, "ic_launcher.png"))
+                  resized_leg.save(os.path.join(target_dir, "ic_launcher_round.png"))
+          else:
+              print("WARNING: icon file not found in repository root!")
           EOF
 
       - name: Sync Capacitor and Build Debug APK
