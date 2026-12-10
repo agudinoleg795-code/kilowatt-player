@@ -35,9 +35,9 @@ jobs:
           npx cap init "Kilowatt Player" "com.kilowatt.player" --web-dir=www
           npx cap add android
 
-      - name: Add permissions
+      - name: Add permissions and MediaSession hook
         run: |
-          cat << 'EOF' > add_perms.py
+          cat << 'EOF' > patch_app.py
           p = 'android/app/src/main/AndroidManifest.xml'
           s = open(p).read()
           perms = '''    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -48,8 +48,96 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
           '''
           open(p, 'w').write(s.replace('</manifest>', perms + '</manifest>', 1))
+
+          hook = '''
+          <script>
+          (function() {
+            let activeAudio = null;
+            const origPlay = HTMLMediaElement.prototype.play;
+            const origPause = HTMLMediaElement.prototype.pause;
+
+            function getMS() {
+              return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession) || navigator.mediaSession;
+            }
+
+            function getTrackTitle() {
+              const el = document.querySelector('#trackTitle, #title, .track-title, .song-title, .title, h2, h3');
+              const txt = el ? el.textContent.trim() : '';
+              return (txt && txt.length < 80) ? txt : 'Kilowatt Player';
+            }
+
+            function updateNotification(state) {
+              const ms = getMS();
+              if (!ms) return;
+              try {
+                if (ms.setMetadata) {
+                  ms.setMetadata({
+                    title: getTrackTitle(),
+                    artist: 'Kilowatt Player',
+                    album: '',
+                    artwork: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }]
+                  });
+                } else if ('MediaMetadata' in window) {
+                  ms.metadata = new MediaMetadata({
+                    title: getTrackTitle(),
+                    artist: 'Kilowatt Player',
+                    artwork: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }]
+                  });
+                }
+                if (ms.setPlaybackState) {
+                  ms.setPlaybackState({ playbackState: state });
+                } else {
+                  ms.playbackState = state;
+                }
+              } catch (e) {}
+            }
+
+            function bindActions() {
+              const ms = getMS();
+              if (!ms || !ms.setActionHandler) return;
+              const safeBind = (action, fn) => {
+                try { ms.setActionHandler({ action }, fn); } catch (e) {
+                  try { ms.setActionHandler(action, fn); } catch (e2) {}
+                }
+              };
+              safeBind('play', () => { if (activeAudio) activeAudio.play(); });
+              safeBind('pause', () => { if (activeAudio) activeAudio.pause(); });
+              safeBind('previoustrack', () => {
+                const btn = document.querySelector('#prevBtn, #prev, .prev, [onclick*="prev" i]');
+                if (btn) btn.click();
+              });
+              safeBind('nexttrack', () => {
+                const btn = document.querySelector('#nextBtn, #next, .next, [onclick*="next" i]');
+                if (btn) btn.click();
+              });
+            }
+
+            HTMLMediaElement.prototype.play = function() {
+              activeAudio = this;
+              bindActions();
+              const res = origPlay.apply(this, arguments);
+              updateNotification('playing');
+              return res;
+            };
+
+            HTMLMediaElement.prototype.pause = function() {
+              const res = origPause.apply(this, arguments);
+              updateNotification('paused');
+              return res;
+            };
+          })();
+          </script>
+          '''
+
+          html_path = 'www/index.html'
+          html = open(html_path, encoding='utf-8').read()
+          if '</body>' in html:
+              html = html.replace('</body>', hook + '\n</body>', 1)
+          else:
+              html += hook
+          open(html_path, 'w', encoding='utf-8').write(html)
           EOF
-          python3 add_perms.py
+          python3 patch_app.py
 
       - name: App icon
         run: |
