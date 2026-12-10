@@ -1,233 +1,117 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>KILOWATT Hi-Fi Player</title>
-  <style>
-    :root {
-      --accent: #ff6a00;
-      --accent-glow: rgba(255, 106, 0, 0.55);
-      --text: #f2f4f8;
-      --muted: #9aa3b2;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select: none; }
-    body {
-      background: #0d1015 url('bg.png') center/cover no-repeat fixed;
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      padding: 14px;
-    }
-    .app {
-      width: 100%;
-      max-width: 430px;
-      background: rgba(14, 17, 23, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 22px;
-      padding: 18px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255,255,255,0.15);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .logo-box { display: flex; align-items: center; gap: 10px; }
-    .logo-box img {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      object-fit: cover;
-      border: 1.5px solid var(--accent);
-      box-shadow: 0 0 14px var(--accent-glow);
-    }
-    .title-wrap h1 { font-size: 18px; font-weight: 900; letter-spacing: 1.5px; color: #fff; text-shadow: 0 0 10px var(--accent-glow); }
-    .title-wrap span { font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: 0.6px; }
-    .add-btn {
-      background: linear-gradient(180deg, #ff7b1c, #d94e00);
-      color: #fff;
-      border: none;
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 800;
-      box-shadow: 0 4px 15px var(--accent-glow);
-      cursor: pointer;
-    }
-    .add-btn:active { transform: scale(0.96); }
-    canvas {
-      width: 100%;
-      height: 76px;
-      background: rgba(8, 10, 14, 0.9);
-      border: 1px solid rgba(255, 106, 0, 0.25);
-      border-radius: 14px;
-      display: block;
-    }
-    .now-playing {
-      text-align: center;
-      background: rgba(10, 12, 16, 0.65);
-      padding: 10px 12px;
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,0.06);
-    }
-    .track-name { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
-    .track-meta { font-size: 11px; color: var(--accent); font-weight: 600; }
-    .progress-wrap { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
-    input[type="range"] {
-      -webkit-appearance: none;
-      width: 100%;
-      height: 5px;
-      background: #252b36;
-      border-radius: 5px;
-      outline: none;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
-    }
-      .transport {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-    }
-    .t-btn {
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: rgba(25, 30, 40, 0.9);
-      color: #fff;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    .play-btn {
-      width: 66px;
-      height: 66px;
-      border-radius: 50%;
-      border: none;
-      background: linear-gradient(180deg, #ff7b1c, #d94e00);
-      color: #fff;
-      font-size: 24px;
-      box-shadow: 0 0 24px var(--accent-glow);
-      cursor: pointer;
-    }
-    .t-btn:active, .play-btn:active { transform: scale(0.93); }
-    .dsp-panel {
-      background: rgba(10, 12, 16, 0.75);
-      border: 1px solid rgba(255, 106, 0, 0.22);
-      border-radius: 16px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .dsp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; font-weight: 700; color: var(--muted); }
-    .dsp-row span.val { color: var(--accent); min-width: 34px; text-align: right; }
-    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .p-btn {
-      background: #1b202b;
-      border: 1px solid rgba(255,255,255,0.08);
-      color: var(--muted);
-      padding: 7px 2px;
-      border-radius: 9px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .p-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .eq-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding-top: 4px; }
-    .eq-band { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .eq-band label { font-size: 10px; color: var(--muted); font-weight: 700; }
-    .eq-band input { writing-mode: vertical-lr; direction: rtl; width: 5px; height: 72px; }
-    .playlist {
-      max-height: 150px;
-      overflow-y: auto;
-      background: rgba(8, 10, 14, 0.7);
-      border-radius: 14px;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .pl-item {
-      padding: 8px 10px;
-      border-radius: 9px;
-      font-size: 12px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      cursor: pointer;
-    }
-    .pl-item.active { background: rgba(255, 106, 0, 0.2); color: #fff; font-weight: 700; border-left: 3px solid var(--accent); }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KILOWATT Hi-Fi Player</title>
+<style>
+  :root {
+    --accent: #ff6a00;
+    --accent-light: #ff9d42;
+    --accent-glow: rgba(255, 106, 0, 0.55);
+    --text: #f4f6fa;
+    --muted: #98a2b3;
+    --panel-bg: rgba(12, 15, 20, 0.62);
+    --inset-bg: rgba(6, 8, 11, 0.78);
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: #0b0d11 url('bg.png') center/100% 100% no-repeat fixed;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px;
+  }
+  .app {
+    width: 100%;
+    max-width: 420px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 20px;
+    padding: 12px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .logo-box { display: flex; align-items: center; gap: 9px; }
+  .logo-box img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; border: 1.5px solid var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+  .title-wrap h1 { font-size: 16px; font-weight: 800; letter-spacing: 1.5px; color: #fff; text-shadow: 0 0 10px var(--accent-glow); line-height: 1.1; }
+  .title-wrap span { font-size: 9px; font-weight: 700; color: var(--accent-light); letter-spacing: 0.6px; }
+  .add-btn { background: linear-gradient(180deg, #ff8124, #d44900); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); padding: 8px 12px; border-radius: 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px; box-shadow: 0 4px 12px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.4); cursor: pointer; }
+  .add-btn:active { transform: scale(0.95); }
+    .display-unit { background: var(--inset-bg); border: 1px solid rgba(255, 106, 0, 0.3); border-radius: 14px; padding: 8px 10px; box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9); display: flex; flex-direction: column; gap: 6px; }
+  canvas { width: 100%; height: 48px; display: block; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .now-playing { text-align: center; }
+  .track-name { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-meta { font-size: 9.5px; color: var(--accent-light); font-weight: 600; letter-spacing: 0.5px; margin-top: 2px; }
+  .progress-wrap { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; color: var(--muted); }
+  input[type="range"] { -webkit-appearance: none; width: 100%; height: 5px; background: #1a202c; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.08); outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffb36b, var(--accent)); border: 1px solid #fff; box-shadow: 0 0 8px var(--accent-glow); cursor: pointer; }
+  .transport { display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .t-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16); background: linear-gradient(180deg, #2a313d, #161a21); color: #fff; font-size: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.15); cursor: pointer; }
+  .play-btn { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.35); background: radial-gradient(circle at 30% 30%, #ff8c33, #cc4400); color: #fff; font-size: 20px; box-shadow: 0 0 20px var(--accent-glow), inset 0 2px 3px rgba(255,255,255,0.4); cursor: pointer; }
+  .t-btn:active, .play-btn:active { transform: scale(0.92); }
+  .dsp-panel { background: rgba(10, 13, 18, 0.72); border: 1px solid rgba(255, 106, 0, 0.25); border-radius: 14px; padding: 9px 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.7); }
+  .dsp-row { display: grid; grid-template-columns: 118px 1fr 40px; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; letter-spacing: 0.3px; }
+  .dsp-row span.val { color: var(--accent-light); text-align: right; font-variant-numeric: tabular-nums; }
+  .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .p-btn { background: linear-gradient(180deg, #232934, #14181f); border: 1px solid rgba(255, 255, 255, 0.12); color: var(--muted); padding: 6px 2px; border-radius: 8px; font-size: 10px; font-weight: 700; cursor: pointer; }
+  .p-btn.active { background: linear-gradient(180deg, #ff7e21, #c94600); color: #fff; border-color: rgba(255, 255, 255, 0.35); box-shadow: 0 0 10px var(--accent-glow); }
+  .eq-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: var(--inset-bg); padding: 8px 4px 6px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.06); }
+  .eq-band { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .eq-band label { font-size: 9.5px; color: var(--muted); font-weight: 700; }
+  .eq-band input { writing-mode: vertical-lr; direction: rtl; width: 6px; height: 58px; }
+  .playlist { max-height: 95px; overflow-y: auto; background: var(--inset-bg); border-radius: 10px; padding: 4px; display: none; flex-direction: column; gap: 3px; border: 1px solid rgba(255, 255, 255, 0.08); }
+  .playlist.has-items { display: flex; }
+  .pl-item { padding: 6px 8px; border-radius: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .pl-item.active { background: rgba(255, 106, 0, 0.22); color: #fff; font-weight: 700; border-left: 3px solid var(--accent); }
+</style>
 </head>
 <body>
-
 <div class="app">
   <div class="top-bar">
     <div class="logo-box">
       <img src="icon.png" alt="KILOWATT">
-      <div class="title-wrap">
-        <h1>KILOWATT</h1>
-        <span>TUBE &amp; HI-FI DSP ENGINE</span>
-      </div>
+      <div class="title-wrap"><h1>KILOWATT</h1><span>TUBE &amp; HI-FI DSP ENGINE</span></div>
     </div>
     <button class="add-btn" id="pickBtn">+ ТРЕКИ</button>
     <input type="file" id="fileInput" accept="audio/*" multiple hidden>
   </div>
-
-  <canvas id="viz"></canvas>
-
-  <div class="now-playing">
-    <div class="track-name" id="trackTitle">Выбери музыку с телефона</div>
-    <div class="track-meta" id="trackMeta">32-BIT FLOAT • TUBE WARMTH • LIMITER</div>
+  <div class="display-unit">
+    <canvas id="viz"></canvas>
+    <div class="now-playing">
+      <div class="track-name" id="trackTitle">Выбери музыку с телефона</div>
+      <div class="track-meta" id="trackMeta">32-BIT FLOAT • TUBE WARMTH • LIMITER</div>
+    </div>
   </div>
-
   <div class="progress-wrap">
-    <span id="curTime">0:00</span>
-    <input type="range" id="seek" min="0" max="100" value="0">
-    <span id="durTime">0:00</span>
+    <span id="curTime">0:00</span><input type="range" id="seek" min="0" max="100" value="0"><span id="durTime">0:00</span>
   </div>
-
   <div class="transport">
-    <button class="t-btn" id="prevBtn">⏮</button>
-    <button class="play-btn" id="playBtn">▶</button>
-    <button class="t-btn" id="nextBtn">⏭</button>
+    <button class="t-btn" id="prevBtn">⏮</button><button class="play-btn" id="playBtn">▶</button><button class="t-btn" id="nextBtn">⏭</button>
   </div>
-
   <div class="dsp-panel">
-    <div class="dsp-row">
-      <span>🔥 ЛАМПОВЫЙ ПРОГРЕВ</span>
-      <input type="range" id="tubeDrive" min="0" max="100" value="35">
-      <span class="val" id="tubeVal">35%</span>
-    </div>
-    <div class="dsp-row">
-      <span>🔊 СУБ-БАС (PUNCH)</span>
-      <input type="range" id="subBass" min="0" max="12" step="0.5" value="5">
-      <span class="val" id="subVal">+5dB</span>
-    </div>
-
+    <div class="dsp-row"><span>🔥 ЛАМПА</span><input type="range" id="tubeDrive" min="0" max="100" value="35"><span class="val" id="tubeVal">35%</span></div>
+    <div class="dsp-row"><span>🔊 СУБ-БАС</span><input type="range" id="subBass" min="0" max="12" step="0.5" value="5"><span class="val" id="subVal">+5dB</span></div>
     <div class="presets">
       <button class="p-btn active" data-p="kilowatt">Киловатт</button>
       <button class="p-btn" data-p="rock">Рок/Метал</button>
       <button class="p-btn" data-p="club">Клуб/Бас</button>
       <button class="p-btn" data-p="flat">Чистый</button>
     </div>
-
     <div class="eq-grid">
       <div class="eq-band"><input type="range" class="eq" data-i="0" min="-12" max="12" step="0.5" value="4.5"><label>60Hz</label></div>
       <div class="eq-band"><input type="range" class="eq" data-i="1" min="-12" max="12" step="0.5" value="2.0"><label>230Hz</label></div>
@@ -236,49 +120,25 @@
       <div class="eq-band"><input type="range" class="eq" data-i="4" min="-12" max="12" step="0.5" value="5.5"><label>14k</label></div>
     </div>
   </div>
-
   <div class="playlist" id="playlist"></div>
 </div>
-      <audio id="audio"></audio>
-
+<audio id="audio"></audio>
 <script>
-  const audio = document.getElementById('audio');
-  const pickBtn = document.getElementById('pickBtn');
-  const fileInput = document.getElementById('fileInput');
-  const playBtn = document.getElementById('playBtn');
-  const prevBtn = document.getElementById('prevBtn');
-  const nextBtn = document.getElementById('nextBtn');
-  const seek = document.getElementById('seek');
-  const curTime = document.getElementById('curTime');
-  const durTime = document.getElementById('durTime');
-  const trackTitle = document.getElementById('trackTitle');
-  const playlistEl = document.getElementById('playlist');
-  const tubeDrive = document.getElementById('tubeDrive');
-  const tubeVal = document.getElementById('tubeVal');
-  const subBass = document.getElementById('subBass');
-  const subVal = document.getElementById('subVal');
-  const eqSliders = document.querySelectorAll('.eq');
-  const presetBtns = document.querySelectorAll('.p-btn');
-  const canvas = document.getElementById('viz');
-  const ctx = canvas.getContext('2d');
+  const audio = document.getElementById('audio'), pickBtn = document.getElementById('pickBtn'), fileInput = document.getElementById('fileInput');
+  const playBtn = document.getElementById('playBtn'), prevBtn = document.getElementById('prevBtn'), nextBtn = document.getElementById('nextBtn');
+  const seek = document.getElementById('seek'), curTime = document.getElementById('curTime'), durTime = document.getElementById('durTime');
+  const trackTitle = document.getElementById('trackTitle'), playlistEl = document.getElementById('playlist');
+  const tubeDrive = document.getElementById('tubeDrive'), tubeVal = document.getElementById('tubeVal');
+  const subBass = document.getElementById('subBass'), subVal = document.getElementById('subVal');
+  const eqSliders = document.querySelectorAll('.eq'), presetBtns = document.querySelectorAll('.p-btn');
+  const canvas = document.getElementById('viz'), ctx = canvas.getContext('2d');
 
   let tracks = [], currentIdx = -1, audioCtx, srcNode, shaper, subFilter, eqFilters = [], limiter, analyser, isInit = false;
-
-  const PRESETS = {
-    kilowatt: [4.5, 2.0, -1.5, 3.5, 5.5],
-    rock:     [5.0, 2.5, -2.0, 4.0, 5.0],
-    club:     [8.5, 4.0, -1.5, 2.0, 3.5],
-    flat:     [0, 0, 0, 0, 0]
-  };
+  const PRESETS = { kilowatt: [4.5, 2.0, -1.5, 3.5, 5.5], rock: [5.0, 2.5, -2.0, 4.0, 5.0], club: [6.5, 3.0, -1.5, 2.0, 3.5], flat: [0, 0, 0, 0, 0] };
 
   function makeTubeCurve(amount) {
-    const k = amount * 1.4;
-    const n = 44100;
-    const curve = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const x = (i * 2) / n - 1;
-      curve[i] = k === 0 ? x : ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
-    }
+    const k = amount * 1.4, n = 44100, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; curve[i] = k === 0 ? x : ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x)); }
     return curve;
   }
 
@@ -287,144 +147,55 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AC();
     srcNode = audioCtx.createMediaElementSource(audio);
-
-    shaper = audioCtx.createWaveShaper();
-    shaper.curve = makeTubeCurve(parseFloat(tubeDrive.value));
-    shaper.oversample = '4x';
-
-    subFilter = audioCtx.createBiquadFilter();
-    subFilter.type = 'lowshelf';
-    subFilter.frequency.value = 55;
-    subFilter.gain.value = parseFloat(subBass.value);
-
-    const freqs =;
-    const types = ['lowshelf', 'peaking', 'peaking', 'peaking', 'highshelf'];
-    eqFilters = freqs.map((f, i) => {
-      const bq = audioCtx.createBiquadFilter();
-      bq.type = types[i];
-      bq.frequency.value = f;
-      bq.Q.value = 1.1;
-      bq.gain.value = parseFloat(eqSliders[i].value);
-      return bq;
-    });
-
-    limiter = audioCtx.createDynamicsCompressor();
-    limiter.threshold.value = -10;
-    limiter.knee.value = 12;
-    limiter.ratio.value = 6;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.15;
-
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 128;
-
-    srcNode.connect(shaper);
-    shaper.connect(subFilter);
-    subFilter.connect(eqFilters[0]);
+    shaper = audioCtx.createWaveShaper(); shaper.curve = makeTubeCurve(parseFloat(tubeDrive.value)); shaper.oversample = '4x';
+    subFilter = audioCtx.createBiquadFilter(); subFilter.type = 'lowshelf'; subFilter.frequency.value = 55; subFilter.gain.value = parseFloat(subBass.value);
+    const freqs =, types = ['lowshelf', 'peaking', 'peaking', 'peaking', 'highshelf'];
+    eqFilters = freqs.map((f, i) => { const bq = audioCtx.createBiquadFilter(); bq.type = types[i]; bq.frequency.value = f; bq.Q.value = 1.1; bq.gain.value = parseFloat(eqSliders[i].value); return bq; });
+    limiter = audioCtx.createDynamicsCompressor(); limiter.threshold.value = -10; limiter.knee.value = 12; limiter.ratio.value = 6; limiter.attack.value = 0.003; limiter.release.value = 0.15;
+    analyser = audioCtx.createAnalyser(); analyser.fftSize = 128;
+    srcNode.connect(shaper); shaper.connect(subFilter); subFilter.connect(eqFilters[0]);
     for (let i = 0; i < eqFilters.length - 1; i++) eqFilters[i].connect(eqFilters[i + 1]);
-    eqFilters[eqFilters.length - 1].connect(limiter);
-    limiter.connect(analyser);
-    analyser.connect(audioCtx.destination);
-
-    isInit = true;
-    renderViz();
+    eqFilters[eqFilters.length - 1].connect(limiter); limiter.connect(analyser); analyser.connect(audioCtx.destination);
+    isInit = true; renderViz();
   }
 
-  function fmt(sec) {
-    if (!isFinite(sec)) return '0:00';
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    return m + ':' + (s < 10 ? '0' : '') + s;
-  }
+  function fmt(sec) { if (!isFinite(sec)) return '0:00'; const m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
 
   function loadTrack(idx) {
     if (idx < 0 || idx >= tracks.length) return;
-    initAudioEngine();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    currentIdx = idx;
-    const file = tracks[idx];
-    audio.src = URL.createObjectURL(file);
-    trackTitle.textContent = file.name.replace(/\.[^/.]+$/, '');
-    audio.play();
-    playBtn.textContent = '⏸';
-    renderPlaylist();
+    initAudioEngine(); if (audioCtx.state === 'suspended') audioCtx.resume();
+    currentIdx = idx; const file = tracks[idx]; audio.src = URL.createObjectURL(file);
+    trackTitle.textContent = file.name.replace(/\.[^/.]+$/, ''); audio.play(); playBtn.textContent = '⏸'; renderPlaylist();
   }
 
   function renderPlaylist() {
     playlistEl.innerHTML = '';
+    playlistEl.classList.toggle('has-items', tracks.length > 0);
     tracks.forEach((f, i) => {
-      const div = document.createElement('div');
-      div.className = 'pl-item' + (i === currentIdx ? ' active' : '');
-      div.textContent = (i + 1) + '. ' + f.name.replace(/\.[^/.]+$/, '');
-      div.onclick = () => loadTrack(i);
-      playlistEl.appendChild(div);
+      const div = document.createElement('div'); div.className = 'pl-item' + (i === currentIdx ? ' active' : '');
+      div.textContent = (i + 1) + '. ' + f.name.replace(/\.[^/.]+$/, ''); div.onclick = () => loadTrack(i); playlistEl.appendChild(div);
     });
   }
 
   pickBtn.onclick = () => fileInput.click();
-  fileInput.onchange = e => {
-    tracks = Array.from(e.target.files);
-    if (tracks.length) loadTrack(0);
-  };
-
-  playBtn.onclick = () => {
-    if (!tracks.length) return fileInput.click();
-    initAudioEngine();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    if (audio.paused) { audio.play(); playBtn.textContent = '⏸'; }
-    else { audio.pause(); playBtn.textContent = '▶'; }
-  };
-
+  fileInput.onchange = e => { tracks = Array.from(e.target.files); if (tracks.length) loadTrack(0); };
+  playBtn.onclick = () => { if (!tracks.length) return fileInput.click(); initAudioEngine(); if (audioCtx.state === 'suspended') audioCtx.resume(); if (audio.paused) { audio.play(); playBtn.textContent = '⏸'; } else { audio.pause(); playBtn.textContent = '▶'; } };
   prevBtn.onclick = () => loadTrack((currentIdx - 1 + tracks.length) % tracks.length);
   nextBtn.onclick = () => loadTrack((currentIdx + 1) % tracks.length);
   audio.onended = () => nextBtn.onclick();
-
-  audio.ontimeupdate = () => {
-    if (audio.duration) {
-      seek.value = (audio.currentTime / audio.duration) * 100;
-      curTime.textContent = fmt(audio.currentTime);
-      durTime.textContent = fmt(audio.duration);
-    }
-  };
+  audio.ontimeupdate = () => { if (audio.duration) { seek.value = (audio.currentTime / audio.duration) * 100; curTime.textContent = fmt(audio.currentTime); durTime.textContent = fmt(audio.duration); } };
   seek.oninput = () => { if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration; };
-
-  tubeDrive.oninput = e => {
-    tubeVal.textContent = e.target.value + '%';
-    if (shaper) shaper.curve = makeTubeCurve(parseFloat(e.target.value));
-  };
-  subBass.oninput = e => {
-    subVal.textContent = '+' + e.target.value + 'dB';
-    if (subFilter) subFilter.gain.value = parseFloat(e.target.value);
-  };
-  eqSliders.forEach(s => s.oninput = e => {
-    const i = parseInt(e.target.dataset.i);
-    if (eqFilters[i]) eqFilters[i].gain.value = parseFloat(e.target.value);
-    presetBtns.forEach(b => b.classList.remove('active'));
-  });
-  presetBtns.forEach(b => b.onclick = () => {
-    presetBtns.forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    PRESETS[b.dataset.p].forEach((v, i) => {
-      eqSliders[i].value = v;
-      if (eqFilters[i]) eqFilters[i].gain.value = v;
-    });
-  });
+  tubeDrive.oninput = e => { tubeVal.textContent = e.target.value + '%'; if (shaper) shaper.curve = makeTubeCurve(parseFloat(e.target.value)); };
+  subBass.oninput = e => { subVal.textContent = '+' + e.target.value + 'dB'; if (subFilter) subFilter.gain.value = parseFloat(e.target.value); };
+  eqSliders.forEach(s => s.oninput = e => { const i = parseInt(e.target.dataset.i); if (eqFilters[i]) eqFilters[i].gain.value = parseFloat(e.target.value); presetBtns.forEach(b => b.classList.remove('active')); });
+  presetBtns.forEach(b => b.onclick = () => { presetBtns.forEach(x => x.classList.remove('active')); b.classList.add('active'); PRESETS[b.dataset.p].forEach((v, i) => { eqSliders[i].value = v; if (eqFilters[i]) eqFilters[i].gain.value = v; }); });
 
   function renderViz() {
     requestAnimationFrame(renderViz);
-    const data = new Uint8Array(analyser.frequencyBinCount);
-    analyser.getByteFrequencyData(data);
-    canvas.width = canvas.offsetWidth;
-    canvas.height = canvas.offsetHeight;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const w = (canvas.width / data.length) * 1.5;
-    let x = 0;
-    for (let i = 0; i < data.length; i++) {
-      const h = (data[i] / 255) * canvas.height;
-      ctx.fillStyle = `rgb(255, ${95 + data[i] / 3}, 0)`;
-      ctx.fillRect(x, canvas.height - h, w - 2, h);
-      x += w;
-    }
+    const data = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(data);
+    canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight; ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const w = (canvas.width / data.length) * 1.5; let x = 0;
+    for (let i = 0; i < data.length; i++) { const h = (data[i] / 255) * canvas.height; ctx.fillStyle = `rgb(255, ${95 + data[i] / 3}, 0)`; ctx.fillRect(x, canvas.height - h, w - 2, h); x += w; }
   }
 </script>
 </body>
