@@ -39,9 +39,13 @@ jobs:
 
       - name: Add Android audio permissions
         run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />|' "$MANIFEST"
-          sed -i 's|<application|<application android:requestLegacyExternalStorage="true"|' "$MANIFEST"
+          python3 -c '
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p).read()
+          perms = """    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n"""
+          s = s.replace("<application", perms + "<application android:requestLegacyExternalStorage=\"true\"", 1)
+          open(p, "w").write(s)
+          '
 
       - name: Generate full-bleed app icon
         run: |
@@ -49,7 +53,7 @@ jobs:
             mkdir -p assets
             cp icon.png assets/icon-only.png
             cp icon.png assets/icon-foreground.png
-            npx capacitor-assets generate --android --iconBackgroundColor '#000000'
+            npx capacitor-assets generate --android --iconBackgroundColor "#000000"
           fi
 
       - name: Sync and Build APK
