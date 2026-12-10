@@ -13,96 +13,207 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Setup Java JDK 17
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Prepare web assets
+      - name: Prepare Web Directory & Clean Patch index.html
         run: |
           mkdir -p www
-          cp index.html www/index.html
-          if [ -f "icon.png" ]; then cp icon.png www/icon.png; fi
-          if [ -f "bg.png" ]; then cp bg.png www/bg.png; fi
+          cp -r * www/ 2>/dev/null || true
+          rm -rf www/www www/.git www/.github www/android www/node_modules
 
-      - name: Initialize Capacitor and install plugins
+          cat << 'EOF' > patch_html.js
+          const fs = require('fs');
+          let html = fs.readFileSync('www/index.html', 'utf8');
+
+          // Удаляем старые кривые инъекции, если они были
+          html = html.replace(/<!-- KILOWATT_PATCH_START -->[\s\S]*?<!-- KILOWATT_PATCH_END -->/g, '');
+
+          const patch = `
+          <!-- KILOWATT_PATCH_START -->
+          <style>
+            /* 1. Убираем дублирующую белую надпись KILOWATT */
+            h1, .brand-title, .player-title, .app-title {
+              display: none !important;
+            }
+            /* 2. Убираем кнопку ручного добавления треков (иконка ноты) */
+            #addBtn, #addTrackBtn, .add-track-btn, button[onclick*="fileInput"], label[for*="file"] {
+              display: none !important;
+            }
+            /* 3. Прозрачный фон плейлиста с размытием */
+            #playlistModal, .playlist-modal, .playlist-container, .list-scroll, #trackListContainer, .modal-content {
+              background: rgba(10, 10, 10, 0.45) !important;
+              backdrop-filter: blur(6px) !important;
+              -webkit-backdrop-filter: blur(6px) !important;
+            }
+            .track-row, .track-item {
+              background: rgba(25, 25, 25, 0.5) !important;
+              border-bottom: 1px solid rgba(255, 165, 0, 0.2) !important;
+            }
+          </style>
+
+          <script>
+          (function() {
+            // Скрываем любой текстовый узел, содержащий ровно "KILOWATT" в верхнем регистре
+            function hideDuplicateTitle() {
+              const els = document.querySelectorAll('div, span, h1, h2, h3, p');
+              els.forEach(el => {
+                if (el.children.length === 0 && el.textContent.trim() === 'KILOWATT') {
+                  el.style.display = 'none';
+                }
+              });
+            }
+
+            // Безопасная инициализация после загрузки DOM
+            window.addEventListener('DOMContentLoaded', () => {
+              hideDuplicateTitle();
+
+              // Убираем зависший статус поиска, если Capacitor недоступен или завершил работу
+              const statusEls = document.querySelectorAll('div, span, p');
+              const setStatus = (txt) => {
+                statusEls.forEach(el => {
+                  if (el.children.length === 0 && el.textContent.includes('ПОИСК МУЗЫКИ')) {
+                    el.textContent = txt;
+                  }
+                });
+              };
+
+              // Настройка MediaSession для экрана блокировки и шторки
+              function updateLockScreen(title, artist, isPlaying) {
+                try {
+                  if ('mediaSession' in navigator) {
+                    navigator.mediaSession.metadata = new MediaMetadata({
+                      title: title || 'Kilowatt Track',
+                      artist: artist || 'Kilowatt Player',
+                      album: 'Voltage Rise'
+                    });
+                    navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+                  }
+                } catch (e) {}
+              }
+
+              // Привязываем стандартный MediaSession API к audio элементу
+              const checkAudio = setInterval(() => {
+                const audio = document.querySelector('audio');
+                if (audio) {
+                  clearInterval(checkAudio);
+                  
+                  audio.addEventListener('play', () => {
+                    const titleEl = document.querySelector('.track-name, #trackTitle, .song-title');
+                    updateLockScreen(titleEl ? titleEl.textContent : 'Kilowatt Audio', 'Kilowatt', true);
+                  });
+                  audio.addEventListener('pause', () => {
+                    const titleEl = document.querySelector('.track-name, #trackTitle, .song-title');
+                    updateLockScreen(titleEl ? titleEl.textContent : 'Kilowatt Audio', 'Kilowatt', false);
+                  });
+
+                  if ('mediaSession' in navigator) {
+                    navigator.mediaSession.setActionHandler('play', () => audio.play());
+                    navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+                    navigator.mediaSession.setActionHandler('previoustrack', () => {
+                      const prev = document.querySelector('#prevBtn, .prev-btn, button[onclick*="prev"]');
+                      if (prev) prev.click();
+                    });
+                    navigator.mediaSession.setActionHandler('nexttrack', () => {
+                      const next = document.querySelector('#nextBtn, .next-btn, button[onclick*="next"]');
+                      if (next) next.click();
+                    });
+                  }
+                }
+              }, 500);
+
+              // Автосканирование папок Android без блокировки интерфейса
+              setTimeout(async () => {
+                try {
+                  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
+                    const { Filesystem } = window.Capacitor.Plugins;
+                    await Filesystem.requestPermissions();
+                    const dirs = ['Music', 'Download'];
+                    let foundFiles = [];
+                    for (const dir of dirs) {
+                      try {
+                        const res = await Filesystem.readdir({ path: dir, directory: 'EXTERNAL_STORAGE' });
+                        if (res && res.files) {
+                          res.files.forEach(f => {
+                            const name = typeof f === 'string' ? f : f.name;
+                            if (name && /\.(mp3|wav|ogg|m4a|flac)$/i.test(name)) {
+                              foundFiles.push({ name, dir });
+                            }
+                          });
+                        }
+                      } catch (err) {}
+                    }
+                    if (foundFiles.length > 0) {
+                      setStatus('НАЙДЕНО ТРЕКОВ: ' + foundFiles.length);
+                      // Если в окне есть функция добавления треков, передаём туда
+                      if (typeof window.loadScannedTracks === 'function') {
+                        window.loadScannedTracks(foundFiles);
+                      }
+                    } else {
+                      setStatus('ТРЕКИ НЕ НАЙДЕНЫ В MUSIC / DOWNLOAD');
+                    }
+                  } else {
+                    setStatus('ГОТОВ К РАБОТЕ');
+                  }
+                } catch (e) {
+                  setStatus('ОШИБКА ДОСТУПА К ПАМЯТИ');
+                }
+              }, 1000);
+            });
+          })();
+          </script>
+          <!-- KILOWATT_PATCH_END -->
+          `;
+
+          if (html.includes('</body>')) {
+            html = html.replace('</body>', patch + '\n</body>');
+          } else {
+            html += patch;
+          }
+
+          fs.writeFileSync('www/index.html', html, 'utf8');
+          EOF
+          node patch_html.js
+
+      - name: Initialize Capacitor & Install Plugins
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @jofr/capacitor-media-session@4
-          npx cap init "Kilowatt Player" "com.kilowatt.player" --web-dir=www
+          npx cap init "Kilowatt Player" "com.kilowatt.player" --web-dir www
           npx cap add android
 
-      - name: Generate full-bleed app icon without white borders
+      - name: Configure Android Permissions & Full-Bleed Icon
         run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />|' $MANIFEST
+
           if [ -f "icon.png" ]; then
             sudo apt-get update && sudo apt-get install -y imagemagick
-            rm -f android/app/src/main/res/drawable/ic_launcher_foreground.xml
-            rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
-            mkdir -p android/app/src/main/res/values
-            cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <color name="ic_launcher_background">#080808</color>
-          </resources>
-          EOF
             for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
               mkdir -p android/app/src/main/res/$dir
-              convert icon.png -resize 102x102 android/app/src/main/res/$dir/ic_launcher.png
+              convert icon.png -resize 192x192 android/app/src/main/res/$dir/ic_launcher.png
               convert icon.png -resize 192x192 android/app/src/main/res/$dir/ic_launcher_round.png
-              convert icon.png -resize 310x310 -background "#080808" -gravity center -extent 432x432 android/app/src/main/res/$dir/ic_launcher_foreground.png
+              convert icon.png -resize 192x192 android/app/src/main/res/$dir/ic_launcher_foreground.png
             done
           fi
 
-      - name: Add Android permissions and MediaSession service
-        run: |
-          cat << 'EOF' > perms.py
-          manifest_path = "android/app/src/main/AndroidManifest.xml"
-          with open(manifest_path, "r", encoding="utf-8") as f:
-              manifest = f.read()
-
-          perms = """
-              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-              <uses-permission android:name="android.permission.WAKE_LOCK" />
-          """
-
-          service_tag = """
-                  <service
-                      android:name="io.github.jofr.capacitormediasession.MediaSessionService"
-                      android:foregroundServiceType="mediaPlayback"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="androidx.media3.session.MediaSessionService" />
-                      </intent-filter>
-                  </service>
-          """
-
-          manifest = manifest.replace("<application", perms + "\n    <application", 1)
-          manifest = manifest.replace("</application>", service_tag + "\n    </application>", 1)
-          with open(manifest_path, "w", encoding="utf-8") as f:
-              f.write(manifest)
-          EOF
-          python3 perms.py
-
-      - name: Sync Capacitor and build Debug APK
+      - name: Sync Capacitor & Build Debug APK
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Kilowatt-Player-debug
+          name: Kilowatt-Player-Debug-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
