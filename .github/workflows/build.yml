@@ -24,14 +24,16 @@ jobs:
 
       - name: Init Capacitor Project
         run: |
+          mkdir -p www
+          cp index.html bg.png icon.png www/
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Kilowatt" "com.kilowatt.player" --web-dir .
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Kilowatt" "com.kilowatt.player" --web-dir www
           node -e '
             const fs = require("fs");
             const cfg = JSON.parse(fs.readFileSync("capacitor.config.json"));
             cfg.server = {
-              url: "https://github.io",
+              url: "https://agudinoleg795-code.github.io/kilowatt-player/",
               cleartext: true
             };
             fs.writeFileSync("capacitor.config.json", JSON.stringify(cfg, null, 2));
