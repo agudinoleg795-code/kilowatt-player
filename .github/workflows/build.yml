@@ -1,198 +1,25 @@
-name: Build Kilowatt Player APK
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
+name: Build APK
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Prepare Web Directory & Patch index.html
-        run: |
-          mkdir -p www
-          cp -r * www/ 2>/dev/null || true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-java@v4
+        with: { distribution: 'temurin', java-version: '17' }
+      - run: |
+          mkdir -p www && cp -r * www/ 2>/dev/null || true
           rm -rf www/www www/.git www/.github www/android www/node_modules
-
-          cat << 'EOF' > fix_player.js
-          const fs = require('fs');
-          let html = fs.readFileSync('www/index.html', 'utf8');
-
-          html = html.replace(/<!-- KILOWATT_PATCH_START -->[\s\S]*?<!-- KILOWATT_PATCH_END -->/g, '');
-
-          const patch = [
-            '<!-- KILOWATT_PATCH_START -->',
-            '<style>',
-            '  .kw-glass { background: rgba(12, 12, 12, 0.42) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }',
-            '  .kw-track-row { padding: 12px 14px; border-bottom: 1px solid rgba(255, 152, 0, 0.25); color: #fff; font-size: 14px; cursor: pointer; display: flex; justify-content: space-between; }',
-            '  .kw-track-row.active { color: #ff9800; font-weight: bold; background: rgba(255, 152, 0, 0.12); }',
-            '</style>',
-            '<script>',
-            '(function() {',
-            '  window.addEventListener("load", async function() {',
-            '    // 1. Удаляем белую надпись KILOWATT и кнопку с нотой полностью из DOM',
-            '    document.querySelectorAll("*").forEach(function(el) {',
-            '      if (el.children.length === 0 && el.textContent.trim() === "KILOWATT") {',
-            '        el.remove();',
-            '      }',
-            '    });',
-            '    document.querySelectorAll("button, div[role=button], label, a").forEach(function(btn) {',
-            '      var h = btn.innerHTML || "";',
-            '      var ic = (btn.id + " " + btn.className).toLowerCase();',
-            '      if (h.indexOf("♫") !== -1 || h.indexOf("♪") !== -1 || ic.indexOf("add") !== -1 || ic.indexOf("upload") !== -1 || ic.indexOf("note") !== -1) {',
-            '        btn.remove();',
-            '      }',
-            '    });',
-            '',
-            '    // 2. Создаём чистый аудио-движок',
-            '    var oldAudio = document.querySelector("audio");',
-            '    if (oldAudio) oldAudio.pause();',
-            '    var audio = oldAudio || document.createElement("audio");',
-            '    if (!oldAudio) document.body.appendChild(audio);',
-            '',
-            '    var tracks = new Array();',
-            '    var currentIndex = 0;',
-            '    var isShuffle = false;',
-            '    var repeatMode = "all";',
-            '',
-            '    // Находим строку статуса',
-            '    var statusEl = null;',
-            '    document.querySelectorAll("div, span, p").forEach(function(el) {',
-            '      if (el.children.length === 0 && (el.textContent.indexOf("ПОИСК") !== -1 || el.textContent.indexOf("НАЙДЕНО") !== -1)) {',
-            '        statusEl = el;',
-            '      }',
-            '    });',
-            '    function setStatus(txt) { if (statusEl) statusEl.textContent = txt; }',
-            '',
-            '    // 3. 5-полосный эквалайзер',
-            '    var audioCtx = null;',
-            '    var eqFilters = new Array();',
-            '    function setupEQ() {',
-            '      if (audioCtx) return;',
-            '      try {',
-            '        var AC = window.AudioContext || window.webkitAudioContext;',
-            '        audioCtx = new AC();',
-            '        var src = audioCtx.createMediaElementSource(audio);',
-            '        var freqs = new Array(60, 230, 910, 3600, 14000);',
-            '        var prev = src;',
-            '        freqs.forEach(function(f) {',
-            '          var flt = audioCtx.createBiquadFilter();',
-            '          flt.type = "peaking";',
-            '          flt.frequency.value = f;',
-            '          flt.Q.value = 1.2;',
-            '          flt.gain.value = 0;',
-            '          prev.connect(flt);',
-            '          prev = flt;',
-            '          eqFilters.push(flt);',
-            '        });',
-            '        prev.connect(audioCtx.destination);',
-            '        var sliders = Array.from(document.querySelectorAll("input[type=range]")).filter(function(s) {',
-            '          return Number(s.min) < 0 || Number(s.max) === 12 || Number(s.max) === 15;',
-            '        });',
-            '        sliders.forEach(function(sl, i) {',
-            '          if (eqFilters.item ? eqFilters.item(i) : eqFilters.at(i)) {',
-            '            sl.addEventListener("input", function() {',
-            '              eqFilters.at(i).gain.value = Number(sl.value);',
-            '            });',
-            '          }',
-            '        });',
-            '      } catch (e) {}',
-            '    }',
-            '',
-            '    // 4. Экран блокировки и шторка уведомлений',
-            '    function syncLockScreen(title, playing) {',
-            '      try {',
-            '        if ("mediaSession" in navigator) {',
-            '          navigator.mediaSession.metadata = new MediaMetadata({',
-            '            title: title,',
-            '            artist: "Kilowatt Player",',
-            '            album: "Voltage Rise"',
-            '          });',
-            '          navigator.mediaSession.playbackState = playing ? "playing" : "paused";',
-            '          navigator.mediaSession.setActionHandler("play", function() { audio.play(); syncLockScreen(title, true); });',
-            '          navigator.mediaSession.setActionHandler("pause", function() { audio.pause(); syncLockScreen(title, false); });',
-            '          navigator.mediaSession.setActionHandler("previoustrack", prevTrack);',
-            '          navigator.mediaSession.setActionHandler("nexttrack", nextTrack);',
-            '        }',
-            '        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession) {',
-            '          var MS = window.Capacitor.Plugins.MediaSession;',
-            '          MS.setMetadata({ title: title, artist: "Kilowatt Player", album: "Voltage Rise" });',
-            '          MS.setPlaybackState({ playbackState: playing ? "playing" : "paused" });',
-            '        }',
-            '      } catch (e) {}',
-            '    }',
-            '',
-            '    // 5. Воспроизведение и переключение',
-            '    function playTrack(idx) {',
-            '      if (!tracks.length) return;',
-            '      if (idx < 0) idx = tracks.length - 1;',
-            '      if (idx >= tracks.length) idx = 0;',
-            '      currentIndex = idx;',
-            '      var tr = tracks.at(currentIndex);',
-            '      setupEQ();',
-            '      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();',
-            '      audio.src = tr.url;',
-            '      audio.play().catch(function(e) { setStatus("ОШИБКА: " + e.message); });',
-            '      var cleanName = tr.name.replace(/\\.[^/.]+$/, "");',
-            '      setStatus(cleanName);',
-            '      syncLockScreen(cleanName, true);',
-            '      renderList();',
-            '    }',
-            '',
-            '    function nextTrack() {',
-            '      if (!tracks.length) return;',
-            '      if (repeatMode === "one") { audio.currentTime = 0; audio.play(); return; }',
-            '      if (isShuffle && tracks.length > 1) {',
-            '        var r = Math.floor(Math.random() * tracks.length);',
-            '        if (r === currentIndex) r = (r + 1) % tracks.length;',
-            '        playTrack(r);',
-            '      } else {',
-            '        playTrack(currentIndex + 1);',
-            '      }',
-            '    }',
-            '',
-            '    function prevTrack() {',
-            '      if (!tracks.length) return;',
-            '      if (audio.currentTime > 3) { audio.currentTime = 0; }',
-            '      else { playTrack(currentIndex - 1); }',
-            '    }',
-            '',
-            '    audio.addEventListener("ended", nextTrack);',
-            '',
-            '    // 6. Отрисовка прозрачного списка треков',
-            '    var playlistBox = document.querySelector("[id*=playlist i], [class*=playlist i], [class*=list-scroll i], [id*=list i]");',
-            '    if (playlistBox) playlistBox.classList.add("kw-glass");',
-            '',
-            '    function renderList() {',
-            '      var box = document.querySelector("[class*=list-scroll i], [id*=trackList i], [id*=playlist i] ul") || playlistBox;',
-            '      if (!box) return;',
-            '      box.classList.add("kw-glass");',
-            '      box.innerHTML = "";',
-            '      tracks.forEach(function(t, i) {',
-            '        var row = document.createElement("div");',
-            '        row.className = "kw-track-row" + (i === currentIndex ? " active" : "");',
-            '        row.textContent = (i + 1) + ". " + t.name.replace(/\\.[^/.]+$/, "");',
-            '        row.onclick = function(e) { e.stopPropagation(); playTrack(i); };',
-            '        box.appendChild(row);',
-            '      });',
-            '    }',
-            '',
-            '    // 7. Надёжная привязка всех кнопок (клонируем, чтобы убить старые зависшие обработчики)',
-            '    var btns = Array.from(document.querySelectorAll("button, [role=button]"));',
-            '    btns.forEach(function(oldBtn) {',
+          node -e 'const fs=require("fs");let h=fs.readFileSync("www/index.html","utf8").replace(/<!-- KW_START -->[\s\S]*?<!-- KW_END -->/g,"");const s=`<!-- KW_START --><style>.kw-g{background:rgba(10,10,10,.42)!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important}.kw-r{padding:12px;border-bottom:1px solid rgba(255,152,0,.25);color:#fff;font-size:14px}.kw-r.a{color:#ff9800;font-weight:bold}</style><script>window.addEventListener("load",async()=>{document.querySelectorAll("*").forEach(e=>{if(!e.children.length&&e.textContent.trim()==="KILOWATT")e.remove()});document.querySelectorAll("button,[role=button],label,a").forEach(b=>{const x=(b.innerHTML+b.id+b.className).toLowerCase();if(x.includes("♫")||x.includes("♪")||x.includes("add")||x.includes("upload")||x.includes("note"))b.remove()});let a=document.querySelector("audio")||document.body.appendChild(document.createElement("audio"));a.pause();let tr=[],ix=0,sh=0,rp=0,ctx,fl=[];let st=Array.from(document.querySelectorAll("div,span,p")).find(e=>!e.children.length&&(e.textContent.includes("ПОИСК")||e.textContent.includes("НАЙДЕНО")));const ss=t=>{if(st)st.textContent=t};const eq=()=>{if(ctx)return;try{ctx=new(window.AudioContext||window.webkitAudioContext)();let p=ctx.createMediaElementSource(a);[60,230,910,3600,14000].forEach(f=>{let l=ctx.createBiquadFilter();l.type="peaking";l.frequency.value=f;p.connect(l);p=l;fl.push(l)});p.connect(ctx.destination);Array.from(document.querySelectorAll("input[type=range]")).filter(r=>r.min<0||r.max==12||r.max==15).forEach((r,i)=>{if(fl[i])r.oninput=()=>fl[i].gain.value=+r.value})}catch(e){}};const lk=(t,p)=>{try{if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t,artist:"Kilowatt",album:"Voltage Rise"});navigator.mediaSession.playbackState=p?"playing":"paused";navigator.mediaSession.setActionHandler("play",()=>{a.play();lk(t,1)});navigator.mediaSession.setActionHandler("pause",()=>{a.pause();lk(t,0)});navigator.mediaSession.setActionHandler("previoustrack",pv);navigator.mediaSession.setActionHandler("nexttrack",nx)}window.Capacitor?.Plugins?.MediaSession?.setMetadata({title:t,artist:"Kilowatt",album:"Voltage Rise"});window.Capacitor?.Plugins?.MediaSession?.setPlaybackState({playbackState:p?"playing":"paused"})}catch(e){}};const pb=document.querySelector("[id*=playlist i],[class*=playlist i],[class*=list-scroll i],[id*=list i]");if(pb)pb.classList.add("kw-g");const rn=()=>{let b=document.querySelector("[class*=list-scroll i],[id*=trackList i],[id*=playlist i] ul")||pb;if(!b)return;b.classList.add("kw-g");b.innerHTML="";tr.forEach((t,i)=>{let r=document.createElement("div");r.className="kw-r"+(i===ix?" a":"");r.textContent=(i+1)+". "+t.n.replace(/\\.[^/.]+$/,"");r.onclick=e=>{e.stopPropagation();pl(i)};b.appendChild(r)})};const pl=i=>{if(!tr.length)return;ix=(i+tr.length)%tr.length;eq();if(ctx?.state==="suspended")ctx.resume();a.src=tr[ix].u;a.play().catch(e=>ss("ОШИБКА: "+e.message));let n=tr[ix].n.replace(/\\.[^/.]+$/,"");ss(n);lk(n,1);rn()};const nx=()=>{if(!tr.length)return;if(rp){a.currentTime=0;a.play();return}pl(sh&&tr.length>1?Math.floor(Math.random()*tr.length):ix+1)};const pv=()=>a.currentTime>3?(a.currentTime=0):pl(ix-1);a.onended=nx;document.querySelectorAll("button,[role=button]").forEach(o=>{let r=o.getBoundingClientRect();if(!r.width)return;let b=o.cloneNode(true);o.parentNode.replaceChild(b,o);let c=(b.id+" "+b.className).toLowerCase();if(r.width>65||(c.includes("play")&&!c.includes("playlist")))b.onclick=()=>{if(!tr.length)return;a.paused?(!a.src?pl(ix):(a.play(),lk(tr[ix].n,1))):(a.pause(),lk(tr[ix].n,0))};else if(c.includes("prev")||(r.top<550&&r.left<140))b.onclick=pv;else if(c.includes("next")||(r.top<550&&r.left>220))b.onclick=nx;else if(c.includes("shuffle")||r.left<90)b.onclick=()=>{sh=!sh;b.style.boxShadow=sh?"0 0 12px #ff9800":"none";b.style.borderColor=sh?"#ff9800":""};else if(c.includes("repeat")||(r.left>=90&&r.left<175))b.onclick=()=>{rp=!rp;b.style.boxShadow=rp?"0 0 12px #ff9800":"none";b.style.borderColor=rp?"#ff9800":""};else if(c.includes("list")||c.includes("menu")||(r.left>=175&&r.left<260))b.onclick=()=>{if(pb){pb.style.display=getComputedStyle(pb).display==="none"?"block":"none";rn()}};else if(c.includes("set")||c.includes("eq")||r.left>=260)b.onclick=()=>{let q=document.querySelector("[id*=eq i],[class*=eq i],[id*=setting i],[class*=setting i]");if(q){q.classList.add("kw-g");q.style.display=getComputedStyle(q).display==="none"?"block":"none"}}});let rg=Array.from(document.querySelectorAll("input[type=range]"));if(rg[0]){a.ontimeupdate=()=>{if(a.duration)rg[0].value=(a.currentTime/a.duration)*(rg[0].max||100)};rg[0].oninput=()=>{if(a.duration)a.currentTime=(rg[0].value/(rg[0].max||100))*a.duration}}if(rg.length>1)rg[rg.length-1].oninput=e=>a.volume=e.target.value/(e.target.max||100);try{const FS=window.Capacitor?.Plugins?.Filesystem;if(FS){await FS.requestPermissions();for(const d of["Music","Download","Downloads","Audio",""]){try{const res=await FS.readdir({path:d,directory:"EXTERNAL_STORAGE"});for(const it of(res.files||[])){const fn=typeof it==="string"?it:it.name;if(fn&&/\\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(fn)){const u=await FS.getUri({path:d?d+"/"+fn:fn,directory:"EXTERNAL_STORAGE"});tr.push({n:fn,u:window.Capacitor.convertFileSrc(u.uri)})}}}catch(e){}}if(tr.length){ss(tr[0].n.replace(/\\.[^/.]+$/,""));rn()}else ss("ТРЕКИ НЕ НАЙДЕНЫ")}}catch(e){ss("НЕТ ДОСТУПА К ПАМЯТИ")}});</script><!-- KW_END -->`;fs.writeFileSync("www/index.html",h.includes("</body>")?h.replace("</body>",s+"</body>"):h+s);'
+          npm init -y && npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @jofr/capacitor-media-session@4
+          npx cap init "Kilowatt Player" "com.kilowatt.player" --web-dir www && npx cap add android
+          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" /><uses-permission android:name="android.permission.READ_MEDIA_AUDIO" /><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" /><uses-permission android:name="android.permission.POST_NOTIFICATIONS" /><uses-permission android:name="android.permission.FOREGROUND_SERVICE" /><uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" /><uses-permission android:name="android.permission.WAKE_LOCK" />|' android/app/src/main/AndroidManifest.xml
+          if [ -f "icon.png" ]; then sudo apt-get update && sudo apt-get install -y imagemagick; for d in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do mkdir -p android/app/src/main/res/$d; convert icon.png -resize 192x192 android/app/src/main/res/$d/ic_launcher.png; cp android/app/src/main/res/$d/ic_launcher.png android/app/src/main/res/$d/ic_launcher_round.png; cp android/app/src/main/res/$d/ic_launcher.png android/app/src/main/res/$d/ic_launcher_foreground.png; done; fi
+          npx cap sync android && cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kilowatt-Player-Debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
