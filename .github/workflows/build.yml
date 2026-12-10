@@ -13,91 +13,180 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
 
-      - name: Set up Java 17
+      - name: Setup Java JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: 17
+          java-version: '17'
 
-      - name: Install Python Pillow for icons
-        run: pip install pillow
-
-      - name: Prepare web directory with all assets and media session hook
+      - name: Prepare web assets and patch index.html
         run: |
           mkdir -p www
-          find . -maxdepth 1 ! -name '.' ! -name '..' ! -name '.git' ! -name '.github' ! -name 'www' ! -name 'android' ! -name 'node_modules' -exec cp -r {} www/ \;
+          cp index.html www/index.html
+          if [ -f "icon.png" ]; then cp icon.png www/icon.png; fi
+          if [ -f "bg.png" ]; then cp bg.png www/bg.png; fi
+
           python3 - << 'EOF'
+          import re
+
           with open("www/index.html", "r", encoding="utf-8") as f:
               html = f.read()
 
-          hook = """
+          # 1. Удаляем кнопку ручного добавления треков (с нотой) и кнопку ОБНОВИТЬ
+          html = re.sub(r'<button[^>]*>[^<]*(?:ОБНОВИТЬ|🎵|🎶|♫|♪)[^<]*</button>', '', html, flags=re.IGNORECASE | re.DOTALL)
+          html = re.sub(r'<button[^>]*onclick="[^"]*(?:refresh|reload|addTrack|openFile)[^"]*"[^>]*>.*?</button>', '', html, flags=re.IGNORECASE | re.DOTALL)
+
+          # 2. Делаем уже существующие rgba-фоны плейлиста более прозрачными
+          html = re.sub(
+              r'(\.playlist-modal|\.modal|\.playlist-overlay|#playlistModal)[^{]*\{[^}]*\}',
+              lambda m: re.sub(r'rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*[\d.]+\s*\)', 'rgba(10, 10, 10, 0.38)', m.group(0)),
+              html
+          )
+
+          # 3. Добавляем стили: исправление списка, прозрачный фон и скрытие лишних кнопок
+          custom_patch = """
+          <style>
+            /* Скрываем кнопку ОБНОВИТЬ, если она осталась */
+            button[onclick*="refresh"], button[onclick*="reload"], .refresh-btn, #refresh-btn {
+              display: none !important;
+            }
+            /* Максимально прозрачный фон плейлиста, чтобы четко было видно арт */
+            .playlist-modal, #playlistModal, .modal-overlay, .playlist-overlay {
+              background: rgba(10, 10, 10, 0.38) !important;
+              backdrop-filter: blur(2px) !important;
+              -webkit-backdrop-filter: blur(2px) !important;
+            }
+            /* Исправление наложения строк в списке треков + прозрачность плашек */
+            .list-scroll {
+              display: flex !important;
+              flex-direction: column !important;
+              gap: 8px !important;
+              overflow-y: auto !important;
+            }
+            .track-row {
+              height: auto !important;
+              min-height: 48px !important;
+              padding: 12px 14px !important;
+              line-height: 1.35 !important;
+              white-space: normal !important;
+              word-break: break-word !important;
+              display: flex !important;
+              align-items: center !important;
+              background: rgba(18, 18, 18, 0.42) !important;
+              flex-shrink: 0 !important;
+            }
+            .track-row.active {
+              background: rgba(180, 95, 20, 0.48) !important;
+            }
+          </style>
+
           <script>
-          document.addEventListener('DOMContentLoaded', () => {
-            const checkCap = setInterval(() => {
-              const MediaSession = window.Capacitor?.Plugins?.MediaSession;
-              const audio = document.querySelector('audio');
-              if (MediaSession && audio) {
-                clearInterval(checkCap);
-                const updateMeta = () => {
-                  const titleEl = document.querySelector('.track-title, #trackTitle, .now-playing-title, .active .title');
-                  const title = titleEl ? titleEl.textContent.trim() : 'Kilowatt Player';
-                  MediaSession.setMetadata({
-                    title: title,
-                    artist: 'Kilowatt Player',
-                    album: 'Audio'
-                  }).catch(() => {});
-                };
-                audio.addEventListener('play', () => {
-                  updateMeta();
-                  MediaSession.setPlaybackState({ playbackState: 'playing' }).catch(() => {});
-                });
-                audio.addEventListener('pause', () => {
-                  MediaSession.setPlaybackState({ playbackState: 'paused' }).catch(() => {});
-                });
-                MediaSession.setActionHandler({ action: 'play' }, () => audio.play());
-                MediaSession.setActionHandler({ action: 'pause' }, () => audio.pause());
-                MediaSession.setActionHandler({ action: 'nexttrack' }, () => {
-                  document.querySelector('#nextBtn, .next-btn, [data-action="next"]')?.click();
-                });
-                MediaSession.setActionHandler({ action: 'previoustrack' }, () => {
-                  document.querySelector('#prevBtn, .prev-btn, [data-action="prev"]')?.click();
+            document.addEventListener("DOMContentLoaded", function() {
+              // Удаляем кнопку ОБНОВИТЬ по тексту на случай динамической отрисовки
+              document.querySelectorAll("button").forEach(btn => {
+                if (btn.textContent && btn.textContent.toUpperCase().includes("ОБНОВИТЬ")) {
+                  btn.remove();
+                }
+              });
+
+              // Поддержка повтора одного трека и случайного воспроизведения при окончании трека
+              const audio = document.querySelector("audio");
+              if (audio) {
+                audio.addEventListener("ended", function() {
+                  if (window.repeatOne) {
+                    audio.currentTime = 0;
+                    audio.play();
+                  } else if (window.isShuffle && typeof window.playNext === "function") {
+                    window.playNext();
+                  }
                 });
               }
-            }, 500);
-          });
+
+              // Интеграция со шторкой уведомлений Android (MediaSession)
+              if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession) {
+                const { MediaSession } = window.Capacitor.Plugins;
+                const updateMediaSession = () => {
+                  const titleEl = document.querySelector(".track-title, #trackTitle, .current-title");
+                  const title = titleEl ? titleEl.textContent.trim() : "Kilowatt Player";
+                  MediaSession.setMetadata({
+                    title: title,
+                    artist: "Kilowatt Player",
+                    album: "Playlist"
+                  }).catch(() => {});
+                  MediaSession.setPlaybackState({
+                    playbackState: audio && !audio.paused ? "playing" : "paused"
+                  }).catch(() => {});
+                };
+
+                if (audio) {
+                  audio.addEventListener("play", updateMediaSession);
+                  audio.addEventListener("pause", updateMediaSession);
+                  audio.addEventListener("loadedmetadata", updateMediaSession);
+                }
+
+                MediaSession.setActionHandler({ action: "play" }, () => audio && audio.play());
+                MediaSession.setActionHandler({ action: "pause" }, () => audio && audio.pause());
+                MediaSession.setActionHandler({ action: "nexttrack" }, () => {
+                  const nextBtn = document.querySelector("#nextBtn, .next-btn, [onclick*='next']");
+                  if (nextBtn) nextBtn.click();
+                });
+                MediaSession.setActionHandler({ action: "previoustrack" }, () => {
+                  const prevBtn = document.querySelector("#prevBtn, .prev-btn, [onclick*='prev']");
+                  if (prevBtn) prevBtn.click();
+                });
+              }
+            });
           </script>
-          </body>
           """
-          if "</body>" in html:
-              html = html.replace("</body>", hook)
-          else:
-              html += hook
+
+          if "</head>" in html:
+              html = html.replace("</head>", custom_patch + "\n</head>")
 
           with open("www/index.html", "w", encoding="utf-8") as f:
               f.write(html)
           EOF
 
-      - name: Initialize Capacitor and Android project
+      - name: Initialize Capacitor and install plugins
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @jofr/capacitor-media-session@4
           npx cap init "Kilowatt Player" "com.kilowatt.player" --web-dir=www
           npx cap add android
 
-      - name: Patch AndroidManifest.xml (Audio, Notifications, Background)
+      - name: Generate full-bleed app icon without white borders
+        run: |
+          if [ -f "icon.png" ]; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+            rm -f android/app/src/main/res/drawable/ic_launcher_foreground.xml
+            rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+            mkdir -p android/app/src/main/res/values
+            cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#000000</color>
+          </resources>
+          EOF
+            for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+              mkdir -p android/app/src/main/res/$dir
+              convert icon.png -resize 192x192 android/app/src/main/res/$dir/ic_launcher.png
+              convert icon.png -resize 192x192 android/app/src/main/res/$dir/ic_launcher_round.png
+              convert icon.png -resize 280x280 -background "#000000" -gravity center -extent 432x432 android/app/src/main/res/$dir/ic_launcher_foreground.png
+            done
+          fi
+
+      - name: Add Android permissions for audio, notifications and background playback
         run: |
           python3 - << 'EOF'
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
-              content = f.read()
+              manifest = f.read()
 
-          permissions = """
-              <uses-permission android:name="android.permission.INTERNET" />
+          perms = """
               <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
               <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -105,102 +194,12 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
           """
-          content = content.replace("<application", permissions + "\n    <application", 1)
-
+          manifest = manifest.replace("<application", perms + "\n    <application", 1)
           with open(manifest_path, "w", encoding="utf-8") as f:
-              f.write(content)
+              f.write(manifest)
           EOF
 
-      - name: Generate adaptive full-bleed launcher icons
-        run: |
-          python3 - << 'EOF'
-          import os, re, base64
-          from io import BytesIO
-          from PIL import Image
-
-          res_dir = "android/app/src/main/res"
-          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
-          os.makedirs(anydpi, exist_ok=True)
-          values_dir = os.path.join(res_dir, "values")
-          os.makedirs(values_dir, exist_ok=True)
-
-          for folder in ["drawable", "drawable-v24"]:
-              for fname in ["ic_launcher_foreground.xml", "ic_launcher_background.xml"]:
-                  p = os.path.join(res_dir, folder, fname)
-                  if os.path.exists(p):
-                      os.remove(p)
-
-          with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
-              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#000000</color>\n</resources>\n')
-
-          ns = "http://" + "https://android.com"
-          adaptive_xml = f'<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="{ns}">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n'
-          with open(os.path.join(anydpi, "ic_launcher.xml"), "w", encoding="utf-8") as f:
-              f.write(adaptive_xml)
-          with open(os.path.join(anydpi, "ic_launcher_round.xml"), "w", encoding="utf-8") as f:
-              f.write(adaptive_xml)
-
-          img = None
-          if os.path.exists("index.html"):
-              with open("index.html", "r", encoding="utf-8") as f:
-                  html = f.read()
-              matches = re.findall(r'data:image/(?:png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)', html)
-              if matches:
-                  # Берём самую большую base64-картинку из index.html
-                  best_b64 = max(matches, key=len)
-                  img = Image.open(BytesIO(base64.b64decode(best_b64))).convert("RGBA")
-                  print("EXTRACTED BASE64 IMAGE SIZE:", img.size)
-
-          if img is None:
-              for root, dirs, files in os.walk("."):
-                  if any(skip in root for skip in [".git", ".github", "node_modules", "android", "www"]):
-                      continue
-                  for f in files:
-                      if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
-                          img = Image.open(os.path.join(root, f)).convert("RGBA")
-                          break
-
-          if img is None:
-              raise RuntimeError("No embedded base64 image or image file found!")
-
-          w, h = img.size
-          side = min(w, h)
-          img = img.crop(((w - side) // 2, (h - side) // 2, (w + side) // 2, (h + side) // 2))
-
-          fg_sizes = {
-              "mipmap-mdpi": 108,
-              "mipmap-hdpi": 162,
-              "mipmap-xhdpi": 216,
-              "mipmap-xxhdpi": 324,
-              "mipmap-xxxhdpi": 432
-          }
-          legacy_sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192
-          }
-
-          for folder in fg_sizes:
-              target_dir = os.path.join(res_dir, folder)
-              os.makedirs(target_dir, exist_ok=True)
-
-              fg_size = fg_sizes[folder]
-              canvas = Image.new("RGBA", (fg_size, fg_size), (0, 0, 0, 255))
-              inner = int(fg_size * 0.72)
-              resized_fg = img.resize((inner, inner), Image.Resampling.LANCZOS)
-              offset = (fg_size - inner) // 2
-              canvas.paste(resized_fg, (offset, offset), resized_fg)
-              canvas.save(os.path.join(target_dir, "ic_launcher_foreground.png"))
-
-              leg_size = legacy_sizes[folder]
-              resized_leg = img.resize((leg_size, leg_size), Image.Resampling.LANCZOS)
-              resized_leg.save(os.path.join(target_dir, "ic_launcher.png"))
-              resized_leg.save(os.path.join(target_dir, "ic_launcher_round.png"))
-          EOF
-
-      - name: Sync Capacitor and Build Debug APK
+      - name: Sync Capacitor and build Debug APK
         run: |
           npx cap sync android
           cd android
