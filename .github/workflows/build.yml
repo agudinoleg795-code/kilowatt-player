@@ -31,7 +31,7 @@ jobs:
       - name: Setup Capacitor
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/assets @capawesome-team/capacitor-media-session@^6.0.0
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/assets @jofr/capacitor-media-session@^6.0.0
           npx cap init "Kilowatt Player" "com.kilowatt.player" --web-dir=www
           npx cap add android
 
@@ -72,4 +72,3 @@ jobs:
         with:
           name: Kilowatt-Player-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
