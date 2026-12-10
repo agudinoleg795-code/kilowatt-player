@@ -26,6 +26,8 @@ jobs:
           cp index.html www/
           [ -f bg.jpg ] && cp bg.jpg www/ || true
           [ -f bg.png ] && cp bg.png www/ || true
+          [ -f icon.png ] && cp icon.png www/ || true
+          
 
       - name: Setup Capacitor
         run: |
@@ -39,7 +41,8 @@ jobs:
           cat << 'EOF' > add_perms.py
           p = 'android/app/src/main/AndroidManifest.xml'
           s = open(p).read()
-          perms = '    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n'
+          perms = '    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n'
+          
           open(p, 'w').write(s.replace('</manifest>', perms + '</manifest>', 1))
           EOF
           python3 add_perms.py
