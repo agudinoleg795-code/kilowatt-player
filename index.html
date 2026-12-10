@@ -76,6 +76,17 @@
     z-index: 50;
   }
   .modal-fullscreen.open { display: flex; }
+  .search-box {
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 106, 0, 0.45);
+    background: rgba(24, 19, 16, 0.95);
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+  }
   .modal-drawer {
     display: none;
     position: absolute;
@@ -114,6 +125,7 @@
         <button class="close-btn" onclick="toggleDrawer('playlistDrawer')">✕</button>
       </div>
     </div>
+    <input type="text" class="search-box" id="searchInput" placeholder="Поиск трека..." oninput="renderList()">
     <div class="list-scroll" id="playlistContainer">
       <div class="track-row" onclick="autoScanDevice(true)">Сканировать музыку на телефоне...</div>
     </div>
@@ -191,6 +203,9 @@ function initDSP() {
   bassFilter = audioCtx.createBiquadFilter(); bassFilter.type = 'lowshelf'; bassFilter.frequency.value = 80;
   midFilter = audioCtx.createBiquadFilter(); midFilter.type = 'peaking'; midFilter.frequency.value = 1000;
   trebleFilter = audioCtx.createBiquadFilter(); trebleFilter.type = 'highshelf'; trebleFilter.frequency.value = 8000;
+  bassFilter.gain.value = Number(localStorage.getItem('kw_bass') || 0);
+  midFilter.gain.value = Number(localStorage.getItem('kw_mid') || 0);
+  trebleFilter.gain.value = Number(localStorage.getItem('kw_treble') || 0);
   compressor = audioCtx.createDynamicsCompressor(); compressor.threshold.value = -6; compressor.ratio.value = 3;
   analyser = audioCtx.createAnalyser(); analyser.fftSize = 64;
   source.connect(bassFilter); bassFilter.connect(midFilter); midFilter.connect(trebleFilter);
@@ -198,12 +213,27 @@ function initDSP() {
   isInit = true;
 }
 
+function updateMediaSession(title) {
+  if (!('mediaSession' in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: title,
+    artist: 'Kilowatt Player',
+    album: 'Metal DSP Library',
+    artwork: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }]
+  });
+  navigator.mediaSession.setActionHandler('play', () => { audio.play(); setPlayState(true); });
+  navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); setPlayState(false); });
+  navigator.mediaSession.setActionHandler('previoustrack', () => document.getElementById('prevBtn').click());
+  navigator.mediaSession.setActionHandler('nexttrack', () => document.getElementById('nextBtn').click());
+  navigator.mediaSession.setActionHandler('seekto', e => { if (e.seekTime !== undefined) audio.currentTime = e.seekTime; });
+}
+
 function fmt(sec) {
   if (!sec || isNaN(sec)) return '0:00';
   const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
   return m + ':' + (s < 10 ? '0' : '') + s;
 }
-                                                                    async function autoScanDevice(forceNotice = false) {
+  async function autoScanDevice(forceNotice = false) {
   const Cap = window.Capacitor;
   const Filesystem = Cap && Cap.Plugins && Cap.Plugins.Filesystem;
   if (!Filesystem) {
@@ -265,8 +295,10 @@ function addFiles(files) {
 document.getElementById('fileInput').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 
 function renderList() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
   playlistContainer.innerHTML = '';
   tracks.forEach((t, i) => {
+    if (q && !t.name.toLowerCase().includes(q)) return;
     const row = document.createElement('div');
     row.className = 'track-row' + (i === currentIndex ? ' active' : '');
     row.textContent = `${i + 1}. ${t.name}`;
@@ -280,6 +312,7 @@ function renderList() {
 
 function setPlayState(playing) {
   playIcon.innerHTML = playing ? '<path d="M5 3h2.5v10H5V3zm3.5 0H11v10H8.5V3z"/>' : '<path d="M4 2.5l9 5.5-9 5.5v-11z"/>';
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
 }
 
 function loadTrack(idx, play = true) {
@@ -290,6 +323,7 @@ function loadTrack(idx, play = true) {
   audio.src = tracks[idx].url;
   trackTitle.textContent = tracks[idx].name;
   trackSub.textContent = `ТРЕК ${idx + 1} / ${tracks.length}`;
+  updateMediaSession(tracks[idx].name);
   renderList();
   if (play) { audio.play(); setPlayState(true); }
 }
@@ -318,9 +352,17 @@ audio.ontimeupdate = () => {
 };
 seekBar.oninput = () => { if (audio.duration) audio.currentTime = (seekBar.value / 100) * audio.duration; };
 document.getElementById('volSlider').oninput = e => { audio.volume = e.target.value; document.getElementById('volPct').textContent = Math.round(e.target.value * 100) + '%'; };
-document.getElementById('bassSlider').oninput = e => { document.getElementById('bassVal').textContent = e.target.value + ' dB'; if (bassFilter) bassFilter.gain.value = e.target.value; };
-document.getElementById('midSlider').oninput = e => { document.getElementById('midVal').textContent = e.target.value + ' dB'; if (midFilter) midFilter.gain.value = e.target.value; };
-document.getElementById('trebleSlider').oninput = e => { document.getElementById('trebleVal').textContent = e.target.value + ' dB'; if (trebleFilter) trebleFilter.gain.value = e.target.value; };
+
+const savedBass = localStorage.getItem('kw_bass') || 0;
+const savedMid = localStorage.getItem('kw_mid') || 0;
+const savedTreble = localStorage.getItem('kw_treble') || 0;
+document.getElementById('bassSlider').value = savedBass; document.getElementById('bassVal').textContent = savedBass + ' dB';
+document.getElementById('midSlider').value = savedMid; document.getElementById('midVal').textContent = savedMid + ' dB';
+document.getElementById('trebleSlider').value = savedTreble; document.getElementById('trebleVal').textContent = savedTreble + ' dB';
+
+document.getElementById('bassSlider').oninput = e => { localStorage.setItem('kw_bass', e.target.value); document.getElementById('bassVal').textContent = e.target.value + ' dB'; if (bassFilter) bassFilter.gain.value = e.target.value; };
+document.getElementById('midSlider').oninput = e => { localStorage.setItem('kw_mid', e.target.value); document.getElementById('midVal').textContent = e.target.value + ' dB'; if (midFilter) midFilter.gain.value = e.target.value; };
+document.getElementById('trebleSlider').oninput = e => { localStorage.setItem('kw_treble', e.target.value); document.getElementById('trebleVal').textContent = e.target.value + ' dB'; if (trebleFilter) trebleFilter.gain.value = e.target.value; };
 
 function drawFireViz() {
   requestAnimationFrame(drawFireViz);
@@ -340,3 +382,4 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => autoScanDevic
 </script>
 </body>
 </html>
+  
