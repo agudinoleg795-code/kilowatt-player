@@ -35,7 +35,7 @@ jobs:
           npx cap init "Kilowatt Player" "com.kilowatt.player" --web-dir=www
           npx cap add android
 
-      - name: Add permissions and MediaSession hook
+      - name: Add permissions and fixes
         run: |
           cat << 'EOF' > patch_app.py
           p = 'android/app/src/main/AndroidManifest.xml'
@@ -49,80 +49,63 @@ jobs:
           '''
           open(p, 'w').write(s.replace('</manifest>', perms + '</manifest>', 1))
 
+          css_fix = '''
+          <style>
+          .list-scroll {
+            display: block !important;
+            overflow-y: auto !important;
+            padding-bottom: 24px !important;
+          }
+          .track-row {
+            display: block !important;
+            width: 100% !important;
+            height: auto !important;
+            min-height: 44px !important;
+            padding: 12px 14px !important;
+            margin-bottom: 8px !important;
+            line-height: 1.35 !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+          }
+          </style>
+          '''
+
           hook = '''
           <script>
           (function() {
-            let activeAudio = null;
             const origPlay = HTMLMediaElement.prototype.play;
             const origPause = HTMLMediaElement.prototype.pause;
 
-            function getMS() {
-              return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession) || navigator.mediaSession;
-            }
-
-            function getTrackTitle() {
-              const el = document.querySelector('#trackTitle, #title, .track-title, .song-title, .title, h2, h3');
-              const txt = el ? el.textContent.trim() : '';
-              return (txt && txt.length < 80) ? txt : 'Kilowatt Player';
-            }
-
-            function updateNotification(state) {
-              const ms = getMS();
+            function syncNativeMS(state) {
+              const ms = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession;
               if (!ms) return;
+              const titleEl = document.getElementById('trackTitle');
+              const title = titleEl ? titleEl.textContent.trim() : 'Kilowatt Player';
               try {
-                if (ms.setMetadata) {
-                  ms.setMetadata({
-                    title: getTrackTitle(),
-                    artist: 'Kilowatt Player',
-                    album: '',
-                    artwork: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }]
-                  });
-                } else if ('MediaMetadata' in window) {
-                  ms.metadata = new MediaMetadata({
-                    title: getTrackTitle(),
-                    artist: 'Kilowatt Player',
-                    artwork: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }]
-                  });
-                }
-                if (ms.setPlaybackState) {
-                  ms.setPlaybackState({ playbackState: state });
-                } else {
-                  ms.playbackState = state;
-                }
+                ms.setMetadata({
+                  title: title,
+                  artist: 'Kilowatt Player',
+                  album: 'Metal DSP Library',
+                  artwork: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }]
+                });
+                ms.setPlaybackState({ playbackState: state });
+                ms.setActionHandler({ action: 'play' }, () => { document.getElementById('playBtn').click(); });
+                ms.setActionHandler({ action: 'pause' }, () => { document.getElementById('playBtn').click(); });
+                ms.setActionHandler({ action: 'previoustrack' }, () => { document.getElementById('prevBtn').click(); });
+                ms.setActionHandler({ action: 'nexttrack' }, () => { document.getElementById('nextBtn').click(); });
               } catch (e) {}
             }
 
-            function bindActions() {
-              const ms = getMS();
-              if (!ms || !ms.setActionHandler) return;
-              const safeBind = (action, fn) => {
-                try { ms.setActionHandler({ action }, fn); } catch (e) {
-                  try { ms.setActionHandler(action, fn); } catch (e2) {}
-                }
-              };
-              safeBind('play', () => { if (activeAudio) activeAudio.play(); });
-              safeBind('pause', () => { if (activeAudio) activeAudio.pause(); });
-              safeBind('previoustrack', () => {
-                const btn = document.querySelector('#prevBtn, #prev, .prev, [onclick*="prev" i]');
-                if (btn) btn.click();
-              });
-              safeBind('nexttrack', () => {
-                const btn = document.querySelector('#nextBtn, #next, .next, [onclick*="next" i]');
-                if (btn) btn.click();
-              });
-            }
-
             HTMLMediaElement.prototype.play = function() {
-              activeAudio = this;
-              bindActions();
               const res = origPlay.apply(this, arguments);
-              updateNotification('playing');
+              syncNativeMS('playing');
               return res;
             };
 
             HTMLMediaElement.prototype.pause = function() {
               const res = origPause.apply(this, arguments);
-              updateNotification('paused');
+              syncNativeMS('paused');
               return res;
             };
           })();
@@ -131,10 +114,10 @@ jobs:
 
           html_path = 'www/index.html'
           html = open(html_path, encoding='utf-8').read()
+          if '</head>' in html:
+              html = html.replace('</head>', css_fix + '\n</head>', 1)
           if '</body>' in html:
               html = html.replace('</body>', hook + '\n</body>', 1)
-          else:
-              html += hook
           open(html_path, 'w', encoding='utf-8').write(html)
           EOF
           python3 patch_app.py
