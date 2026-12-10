@@ -13,180 +13,130 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
 
-      - name: Setup Java JDK 17
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: 17
 
-      - name: Prepare web assets and patch index.html
+      - name: Install Python Pillow for icons
+        run: pip install pillow
+
+      - name: Prepare web directory and media session hook
         run: |
           mkdir -p www
           cp index.html www/index.html
-          if [ -f "icon.png" ]; then cp icon.png www/icon.png; fi
-          if [ -f "bg.png" ]; then cp bg.png www/bg.png; fi
-
           python3 - << 'EOF'
-          import re
-
           with open("www/index.html", "r", encoding="utf-8") as f:
               html = f.read()
 
-          # 1. Удаляем кнопку ручного добавления треков (с нотой) и кнопку ОБНОВИТЬ
-          html = re.sub(r'<button[^>]*>[^<]*(?:ОБНОВИТЬ|🎵|🎶|&#9835;|&#9834;)[^<]*</button>', '', html, flags=re.IGNORECASE | re.DOTALL)
-          html = re.sub(r'<button[^>]*onclick="[^"]*(?:refresh|reload|addTrack|openFile)[^"]*"[^>]*>.*?</button>', '', html, flags=re.IGNORECASE | re.DOTALL)
-
-          # 2. Делаем уже существующие rgba-фоны плейлиста более прозрачными
-          html = re.sub(
-              r'(\.playlist-modal|\.modal|\.playlist-overlay|#playlistModal)[^{]*\{[^}]*\}',
-              lambda m: re.sub(r'rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*[\d.]+\s*\)', 'rgba(10, 10, 10, 0.38)', m.group(0)),
-              html
-          )
-
-          # 3. Добавляем стили: исправление списка, прозрачный фон и скрытие лишних кнопок
-          custom_patch = """
-          <style>
-            /* Скрываем кнопку ОБНОВИТЬ, если она осталась */
-            button[onclick*="refresh"], button[onclick*="reload"], .refresh-btn, #refresh-btn {
-              display: none !important;
-            }
-            /* Максимально прозрачный фон плейлиста, чтобы четко было видно арт */
-            .playlist-modal, #playlistModal, .modal-overlay, .playlist-overlay {
-              background: rgba(10, 10, 10, 0.38) !important;
-              backdrop-filter: blur(2px) !important;
-              -webkit-backdrop-filter: blur(2px) !important;
-            }
-            /* Исправление наложения строк в списке треков + прозрачность плашек */
-            .list-scroll {
-              display: flex !important;
-              flex-direction: column !important;
-              gap: 8px !important;
-              overflow-y: auto !important;
-            }
-            .track-row {
-              height: auto !important;
-              min-height: 48px !important;
-              padding: 12px 14px !important;
-              line-height: 1.35 !important;
-              white-space: normal !important;
-              word-break: break-word !important;
-              display: flex !important;
-              align-items: center !important;
-              background: rgba(18, 18, 18, 0.42) !important;
-              flex-shrink: 0 !important;
-            }
-            .track-row.active {
-              background: rgba(180, 95, 20, 0.48) !important;
-            }
-          </style>
-
+          hook = """
           <script>
-            document.addEventListener("DOMContentLoaded", function() {
-              // Удаляем кнопку ОБНОВИТЬ по тексту на случай динамической отрисовки
-              document.querySelectorAll("button").forEach(btn => {
-                if (btn.textContent && btn.textContent.toUpperCase().includes("ОБНОВИТЬ")) {
-                  btn.remove();
-                }
-              });
-
-              // Поддержка повтора одного трека и случайного воспроизведения при окончании трека
-              const audio = document.querySelector("audio");
-              if (audio) {
-                audio.addEventListener("ended", function() {
-                  if (window.repeatOne) {
-                    audio.currentTime = 0;
-                    audio.play();
-                  } else if (window.isShuffle && typeof window.playNext === "function") {
-                    window.playNext();
-                  }
-                });
-              }
-
-              // Интеграция со шторкой уведомлений Android (MediaSession)
-              if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession) {
-                const { MediaSession } = window.Capacitor.Plugins;
-                const updateMediaSession = () => {
-                  const titleEl = document.querySelector(".track-title, #trackTitle, .current-title");
-                  const title = titleEl ? titleEl.textContent.trim() : "Kilowatt Player";
+          document.addEventListener('DOMContentLoaded', () => {
+            const checkCap = setInterval(() => {
+              const MediaSession = window.Capacitor?.Plugins?.MediaSession;
+              const audio = document.querySelector('audio');
+              if (MediaSession && audio) {
+                clearInterval(checkCap);
+                const updateMeta = () => {
+                  const titleEl = document.querySelector('.track-title, #trackTitle, .now-playing-title, .active .title');
+                  const title = titleEl ? titleEl.textContent.trim() : 'Kilowatt Player';
                   MediaSession.setMetadata({
                     title: title,
-                    artist: "Kilowatt Player",
-                    album: "Playlist"
-                  }).catch(() => {});
-                  MediaSession.setPlaybackState({
-                    playbackState: audio && !audio.paused ? "playing" : "paused"
+                    artist: 'Kilowatt Player',
+                    album: 'Audio'
                   }).catch(() => {});
                 };
-
-                if (audio) {
-                  audio.addEventListener("play", updateMediaSession);
-                  audio.addEventListener("pause", updateMediaSession);
-                  audio.addEventListener("loadedmetadata", updateMediaSession);
-                }
-
-                MediaSession.setActionHandler({ action: "play" }, () => audio && audio.play());
-                MediaSession.setActionHandler({ action: "pause" }, () => audio && audio.pause());
-                MediaSession.setActionHandler({ action: "nexttrack" }, () => {
-                  const nextBtn = document.querySelector("#nextBtn, .next-btn, [onclick*='next']");
-                  if (nextBtn) nextBtn.click();
+                audio.addEventListener('play', () => {
+                  updateMeta();
+                  MediaSession.setPlaybackState({ playbackState: 'playing' }).catch(() => {});
                 });
-                MediaSession.setActionHandler({ action: "previoustrack" }, () => {
-                  const prevBtn = document.querySelector("#prevBtn, .prev-btn, [onclick*='prev']");
-                  if (prevBtn) prevBtn.click();
+                audio.addEventListener('pause', () => {
+                  MediaSession.setPlaybackState({ playbackState: 'paused' }).catch(() => {});
+                });
+                MediaSession.setActionHandler({ action: 'play' }, () => audio.play());
+                MediaSession.setActionHandler({ action: 'pause' }, () => audio.pause());
+                MediaSession.setActionHandler({ action: 'nexttrack' }, () => {
+                  document.querySelector('#nextBtn, .next-btn, [data-action="next"]')?.click();
+                });
+                MediaSession.setActionHandler({ action: 'previoustrack' }, () => {
+                  document.querySelector('#prevBtn, .prev-btn, [data-action="prev"]')?.click();
                 });
               }
-            });
+            }, 500);
+          });
           </script>
+          </body>
           """
-
-          if "</head>" in html:
-              html = html.replace("</head>", custom_patch + "\n</head>")
+          if "</body>" in html:
+              html = html.replace("</body>", hook)
+          else:
+              html += hook
 
           with open("www/index.html", "w", encoding="utf-8") as f:
               f.write(html)
           EOF
 
-      - name: Initialize Capacitor and install plugins
+      - name: Initialize Capacitor and Android project
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @jofr/capacitor-media-session@4
           npx cap init "Kilowatt Player" "com.kilowatt.player" --web-dir=www
           npx cap add android
 
-      - name: Generate full-bleed app icon without white borders
-        run: |
-          if [ -f "icon.png" ]; then
-            sudo apt-get update && sudo apt-get install -y imagemagick
-            for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-              mkdir -p android/app/src/main/res/$dir
-              convert icon.png -resize 192x192! android/app/src/main/res/$dir/ic_launcher.png
-              convert icon.png -resize 192x192! android/app/src/main/res/$dir/ic_launcher_round.png
-              convert icon.png -resize 432x432! android/app/src/main/res/$dir/ic_launcher_foreground.png
-              convert icon.png -resize 432x432! android/app/src/main/res/$dir/ic_launcher_background.png
-            done
-          fi
-
-      - name: Add Android permissions for notifications and background playback
+      - name: Patch AndroidManifest.xml (Audio, Notifications, Background)
         run: |
           python3 - << 'EOF'
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
-              manifest = f.read()
+              content = f.read()
 
-          perms = """
+          permissions = """
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
           """
-          manifest = manifest.replace("<application", perms + "\n    <application")
+          content = content.replace("<application", permissions + "\n    <application", 1)
+
           with open(manifest_path, "w", encoding="utf-8") as f:
-              f.write(manifest)
+              f.write(content)
+          EOF
+
+      - name: Generate full-bleed launcher icons (no white frame)
+        run: |
+          python3 - << 'EOF'
+          import os, shutil
+          from PIL import Image
+
+          res_dir = "android/app/src/main/res"
+          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+          if os.path.exists(anydpi):
+              shutil.rmtree(anydpi)
+
+          if os.path.exists("icon.png"):
+              img = Image.open("icon.png").convert("RGBA")
+              sizes = {
+                  "mipmap-mdpi": 48,
+                  "mipmap-hdpi": 72,
+                  "mipmap-xhdpi": 96,
+                  "mipmap-xxhdpi": 144,
+                  "mipmap-xxxhdpi": 192
+              }
+              for folder, size in sizes.items():
+                  target_dir = os.path.join(res_dir, folder)
+                  os.makedirs(target_dir, exist_ok=True)
+                  resized = img.resize((size, size), Image.Resampling.LANCZOS)
+                  resized.save(os.path.join(target_dir, "ic_launcher.png"))
+                  resized.save(os.path.join(target_dir, "ic_launcher_round.png"))
           EOF
 
       - name: Sync Capacitor and Build Debug APK
@@ -199,5 +149,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Kilowatt-Player-APK
+          name: Kilowatt-Player-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
