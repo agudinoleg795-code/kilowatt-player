@@ -11,89 +11,70 @@
     --accent-glow: rgba(255, 106, 0, 0.55);
     --text: #f4f6fa;
     --muted: #98a2b3;
-    --panel-bg: rgba(12, 15, 20, 0.62);
-    --inset-bg: rgba(6, 8, 11, 0.78);
+    --panel-bg: rgba(12, 15, 20, 0.68);
+    --inset-bg: rgba(6, 8, 11, 0.82);
   }
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    -webkit-tap-highlight-color: transparent;
-  }
-  body {
-    background: #0b0d11 url('bg.png') center/100% 100% no-repeat fixed;
-    color: var(--text);
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 8px;
-  }
-  .app {
-    width: 100%;
-    max-width: 420px;
-    background: var(--panel-bg);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-top: 1px solid rgba(255, 255, 255, 0.28);
-    border-radius: 20px;
-    padding: 12px;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-  }
-  .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: #0b0d11 url('bg.png') center/100% 100% no-repeat fixed; color: var(--text); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 10px; }
+  .app { width: 100%; max-width: 420px; background: var(--panel-bg); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); border: 1px solid rgba(255, 255, 255, 0.18); border-top: 1px solid rgba(255, 255, 255, 0.3); border-radius: 22px; padding: 14px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.15); display: flex; flex-direction: column; gap: 11px; }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .logo-box { display: flex; align-items: center; gap: 9px; }
-  .logo-box img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; border: 1.5px solid var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+  .logo-box img { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; border: 1.5px solid var(--accent); box-shadow: 0 0 12px var(--accent-glow); background: #141820; }
   .title-wrap h1 { font-size: 16px; font-weight: 800; letter-spacing: 1.5px; color: #fff; text-shadow: 0 0 10px var(--accent-glow); line-height: 1.1; }
-  .title-wrap span { font-size: 9px; font-weight: 700; color: var(--accent-light); letter-spacing: 0.6px; }
-  .add-btn { background: linear-gradient(180deg, #ff8124, #d44900); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); padding: 8px 12px; border-radius: 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px; box-shadow: 0 4px 12px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.4); cursor: pointer; }
+  .title-wrap span { font-size: 9px; font-weight: 700; color: var(--accent-light); letter-spacing: 0.5px; }
+  .btn-group { display: flex; gap: 6px; }
+  .add-btn { background: linear-gradient(180deg, #ff8124, #d44900); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); padding: 8px 10px; border-radius: 10px; font-size: 10.5px; font-weight: 800; box-shadow: 0 4px 12px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.4); cursor: pointer; }
+  .add-btn.folder { background: linear-gradient(180deg, #2b323e, #181c24); box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
   .add-btn:active { transform: scale(0.95); }
-    .display-unit { background: var(--inset-bg); border: 1px solid rgba(255, 106, 0, 0.3); border-radius: 14px; padding: 8px 10px; box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9); display: flex; flex-direction: column; gap: 6px; }
-  canvas { width: 100%; height: 48px; display: block; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .display-unit { background: var(--inset-bg); border: 1px solid rgba(255, 106, 0, 0.35); border-radius: 14px; padding: 9px 10px; box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9); display: flex; flex-direction: column; gap: 6px; }
+  canvas { width: 100%; height: 50px; display: block; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
   .now-playing { text-align: center; }
-  .track-name { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-name { font-size: 13.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .track-meta { font-size: 9.5px; color: var(--accent-light); font-weight: 600; letter-spacing: 0.5px; margin-top: 2px; }
-  .progress-wrap { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; color: var(--muted); }
+  .progress-wrap { display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 600; color: var(--muted); }
   input[type="range"] { -webkit-appearance: none; width: 100%; height: 5px; background: #1a202c; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.08); outline: none; }
-  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffb36b, var(--accent)); border: 1px solid #fff; box-shadow: 0 0 8px var(--accent-glow); cursor: pointer; }
-  .transport { display: flex; align-items: center; justify-content: center; gap: 18px; }
-  .t-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16); background: linear-gradient(180deg, #2a313d, #161a21); color: #fff; font-size: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.15); cursor: pointer; }
-  .play-btn { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.35); background: radial-gradient(circle at 30% 30%, #ff8c33, #cc4400); color: #fff; font-size: 20px; box-shadow: 0 0 20px var(--accent-glow), inset 0 2px 3px rgba(255,255,255,0.4); cursor: pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffb36b, var(--accent)); border: 1px solid #fff; box-shadow: 0 0 8px var(--accent-glow); cursor: pointer; }
+  .transport { display: flex; align-items: center; justify-content: center; gap: 20px; }
+  .t-btn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16); background: linear-gradient(180deg, #2a313d, #161a21); color: #fff; font-size: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.15); cursor: pointer; }
+  .play-btn { width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.35); background: radial-gradient(circle at 30% 30%, #ff8c33, #cc4400); color: #fff; font-size: 22px; box-shadow: 0 0 22px var(--accent-glow), inset 0 2px 3px rgba(255,255,255,0.4); cursor: pointer; }
   .t-btn:active, .play-btn:active { transform: scale(0.92); }
-  .dsp-panel { background: rgba(10, 13, 18, 0.72); border: 1px solid rgba(255, 106, 0, 0.25); border-radius: 14px; padding: 9px 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.7); }
-  .dsp-row { display: grid; grid-template-columns: 118px 1fr 40px; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; letter-spacing: 0.3px; }
-  .dsp-row span.val { color: var(--accent-light); text-align: right; font-variant-numeric: tabular-nums; }
+  .eq-toggle { width: 100%; background: linear-gradient(180deg, #232934, #14181f); border: 1px solid rgba(255, 106, 0, 0.35); color: #fff; padding: 9px; border-radius: 11px; font-size: 11px; font-weight: 800; letter-spacing: 0.6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+  .eq-toggle.open { border-color: var(--accent); background: rgba(255, 106, 0, 0.16); color: var(--accent-light); }
+  .dsp-panel { display: none; background: rgba(10, 13, 18, 0.85); border: 1px solid rgba(255, 106, 0, 0.3); border-radius: 14px; padding: 10px; flex-direction: column; gap: 9px; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.7); }
+  .dsp-panel.show { display: flex; }
+  .dsp-row { display: grid; grid-template-columns: 95px 1fr 40px; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; }
+  .dsp-row span.val { color: var(--accent-light); text-align: right; }
   .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .p-btn { background: linear-gradient(180deg, #232934, #14181f); border: 1px solid rgba(255, 255, 255, 0.12); color: var(--muted); padding: 6px 2px; border-radius: 8px; font-size: 10px; font-weight: 700; cursor: pointer; }
-  .p-btn.active { background: linear-gradient(180deg, #ff7e21, #c94600); color: #fff; border-color: rgba(255, 255, 255, 0.35); box-shadow: 0 0 10px var(--accent-glow); }
-  .eq-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: var(--inset-bg); padding: 8px 4px 6px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.06); }
+  .p-btn.active { background: linear-gradient(180deg, #ff7e21, #c94600); color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+  .eq-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: var(--inset-bg); padding: 8px 4px 6px; border-radius: 10px; }
   .eq-band { display: flex; flex-direction: column; align-items: center; gap: 5px; }
   .eq-band label { font-size: 9.5px; color: var(--muted); font-weight: 700; }
-  .eq-band input { writing-mode: vertical-lr; direction: rtl; width: 6px; height: 58px; }
-  .playlist { max-height: 95px; overflow-y: auto; background: var(--inset-bg); border-radius: 10px; padding: 4px; display: none; flex-direction: column; gap: 3px; border: 1px solid rgba(255, 255, 255, 0.08); }
-  .playlist.has-items { display: flex; }
-  .pl-item { padding: 6px 8px; border-radius: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-  .pl-item.active { background: rgba(255, 106, 0, 0.22); color: #fff; font-weight: 700; border-left: 3px solid var(--accent); }
+  .eq-band input { writing-mode: vertical-lr; direction: rtl; width: 6px; height: 60px; }
+  .playlist { max-height: 155px; min-height: 70px; overflow-y: auto; background: var(--inset-bg); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 4px; border: 1px solid rgba(255, 255, 255, 0.1); }
+  .pl-empty { text-align: center; color: var(--muted); font-size: 11px; padding: 18px 8px; }
+  .pl-item { padding: 8px 10px; border-radius: 8px; font-size: 12px; color: var(--text); background: rgba(255,255,255,0.03); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .pl-item.active { background: rgba(255, 106, 0, 0.25); color: #fff; font-weight: 700; border-left: 3px solid var(--accent); }
 </style>
 </head>
 <body>
 <div class="app">
   <div class="top-bar">
     <div class="logo-box">
-      <img src="icon.png" alt="KILOWATT">
-      <div class="title-wrap"><h1>KILOWATT</h1><span>TUBE &amp; HI-FI DSP ENGINE</span></div>
+      <img src="icon.png" alt="KW">
+      <div class="title-wrap"><h1>KILOWATT</h1><span>HI-FI DSP PLAYER</span></div>
     </div>
-    <button class="add-btn" id="pickBtn">+ ТРЕКИ</button>
+    <div class="btn-group">
+      <button class="add-btn folder" id="folderBtn">📁 ПАПКА</button>
+      <button class="add-btn" id="pickBtn">+ ТРЕКИ</button>
+    </div>
     <input type="file" id="fileInput" accept="audio/*" multiple hidden>
+    <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
   </div>
   <div class="display-unit">
     <canvas id="viz"></canvas>
     <div class="now-playing">
-      <div class="track-name" id="trackTitle">Выбери музыку с телефона</div>
+      <div class="track-name" id="trackTitle">Нажми «ПАПКА» или «+ ТРЕКИ»</div>
       <div class="track-meta" id="trackMeta">32-BIT FLOAT • TUBE WARMTH • LIMITER</div>
     </div>
   </div>
@@ -103,7 +84,8 @@
   <div class="transport">
     <button class="t-btn" id="prevBtn">⏮</button><button class="play-btn" id="playBtn">▶</button><button class="t-btn" id="nextBtn">⏭</button>
   </div>
-  <div class="dsp-panel">
+  <button class="eq-toggle" id="eqToggle">🎛 ЭКВАЛАЙЗЕР И ЛАМПА ▼</button>
+  <div class="dsp-panel" id="dspPanel">
     <div class="dsp-row"><span>🔥 ЛАМПА</span><input type="range" id="tubeDrive" min="0" max="100" value="35"><span class="val" id="tubeVal">35%</span></div>
     <div class="dsp-row"><span>🔊 СУБ-БАС</span><input type="range" id="subBass" min="0" max="12" step="0.5" value="5"><span class="val" id="subVal">+5dB</span></div>
     <div class="presets">
@@ -120,18 +102,26 @@
       <div class="eq-band"><input type="range" class="eq" data-i="4" min="-12" max="12" step="0.5" value="5.5"><label>14k</label></div>
     </div>
   </div>
-  <div class="playlist" id="playlist"></div>
+  <div class="playlist" id="playlist"><div class="pl-empty">Список треков пуст — загрузи музыку с телефона</div></div>
 </div>
 <audio id="audio"></audio>
-<script>
-  const audio = document.getElementById('audio'), pickBtn = document.getElementById('pickBtn'), fileInput = document.getElementById('fileInput');
+  <script>
+  const audio = document.getElementById('audio'), pickBtn = document.getElementById('pickBtn'), folderBtn = document.getElementById('folderBtn');
+  const fileInput = document.getElementById('fileInput'), folderInput = document.getElementById('folderInput');
   const playBtn = document.getElementById('playBtn'), prevBtn = document.getElementById('prevBtn'), nextBtn = document.getElementById('nextBtn');
   const seek = document.getElementById('seek'), curTime = document.getElementById('curTime'), durTime = document.getElementById('durTime');
   const trackTitle = document.getElementById('trackTitle'), playlistEl = document.getElementById('playlist');
+  const eqToggle = document.getElementById('eqToggle'), dspPanel = document.getElementById('dspPanel');
   const tubeDrive = document.getElementById('tubeDrive'), tubeVal = document.getElementById('tubeVal');
   const subBass = document.getElementById('subBass'), subVal = document.getElementById('subVal');
   const eqSliders = document.querySelectorAll('.eq'), presetBtns = document.querySelectorAll('.p-btn');
   const canvas = document.getElementById('viz'), ctx = canvas.getContext('2d');
+
+  eqToggle.onclick = () => {
+    const isOpen = dspPanel.classList.toggle('show');
+    eqToggle.classList.toggle('open', isOpen);
+    eqToggle.textContent = isOpen ? '🎛 СКРЫТЬ ЭКВАЛАЙЗЕР ▲' : '🎛 ЭКВАЛАЙЗЕР И ЛАМПА ▼';
+  };
 
   let tracks = [], currentIdx = -1, audioCtx, srcNode, shaper, subFilter, eqFilters = [], limiter, analyser, isInit = false;
   const PRESETS = { kilowatt: [4.5, 2.0, -1.5, 3.5, 5.5], rock: [5.0, 2.5, -2.0, 4.0, 5.0], club: [6.5, 3.0, -1.5, 2.0, 3.5], flat: [0, 0, 0, 0, 0] };
@@ -149,7 +139,8 @@
     srcNode = audioCtx.createMediaElementSource(audio);
     shaper = audioCtx.createWaveShaper(); shaper.curve = makeTubeCurve(parseFloat(tubeDrive.value)); shaper.oversample = '4x';
     subFilter = audioCtx.createBiquadFilter(); subFilter.type = 'lowshelf'; subFilter.frequency.value = 55; subFilter.gain.value = parseFloat(subBass.value);
-    const freqs =, types = ['lowshelf', 'peaking', 'peaking', 'peaking', 'highshelf'];
+    const freqs =;
+    const types = ['lowshelf', 'peaking', 'peaking', 'peaking', 'highshelf'];
     eqFilters = freqs.map((f, i) => { const bq = audioCtx.createBiquadFilter(); bq.type = types[i]; bq.frequency.value = f; bq.Q.value = 1.1; bq.gain.value = parseFloat(eqSliders[i].value); return bq; });
     limiter = audioCtx.createDynamicsCompressor(); limiter.threshold.value = -10; limiter.knee.value = 12; limiter.ratio.value = 6; limiter.attack.value = 0.003; limiter.release.value = 0.15;
     analyser = audioCtx.createAnalyser(); analyser.fftSize = 128;
@@ -170,18 +161,26 @@
 
   function renderPlaylist() {
     playlistEl.innerHTML = '';
-    playlistEl.classList.toggle('has-items', tracks.length > 0);
+    if (!tracks.length) { playlistEl.innerHTML = '<div class="pl-empty">Список треков пуст — загрузи музыку с телефона</div>'; return; }
     tracks.forEach((f, i) => {
       const div = document.createElement('div'); div.className = 'pl-item' + (i === currentIdx ? ' active' : '');
       div.textContent = (i + 1) + '. ' + f.name.replace(/\.[^/.]+$/, ''); div.onclick = () => loadTrack(i); playlistEl.appendChild(div);
     });
   }
 
+  function handleFiles(fileList) {
+    const audioFiles = Array.from(fileList).filter(f => f.type.startsWith('audio/') || /\.(mp3|wav|flac|ogg|m4a|aac)$/i.test(f.name));
+    if (audioFiles.length) { tracks = tracks.concat(audioFiles); if (currentIdx === -1) loadTrack(0); else renderPlaylist(); }
+  }
+
   pickBtn.onclick = () => fileInput.click();
-  fileInput.onchange = e => { tracks = Array.from(e.target.files); if (tracks.length) loadTrack(0); };
+  folderBtn.onclick = () => folderInput.click();
+  fileInput.onchange = e => handleFiles(e.target.files);
+  folderInput.onchange = e => handleFiles(e.target.files);
+
   playBtn.onclick = () => { if (!tracks.length) return fileInput.click(); initAudioEngine(); if (audioCtx.state === 'suspended') audioCtx.resume(); if (audio.paused) { audio.play(); playBtn.textContent = '⏸'; } else { audio.pause(); playBtn.textContent = '▶'; } };
-  prevBtn.onclick = () => loadTrack((currentIdx - 1 + tracks.length) % tracks.length);
-  nextBtn.onclick = () => loadTrack((currentIdx + 1) % tracks.length);
+  prevBtn.onclick = () => { if (tracks.length) loadTrack((currentIdx - 1 + tracks.length) % tracks.length); };
+  nextBtn.onclick = () => { if (tracks.length) loadTrack((currentIdx + 1) % tracks.length); };
   audio.onended = () => nextBtn.onclick();
   audio.ontimeupdate = () => { if (audio.duration) { seek.value = (audio.currentTime / audio.duration) * 100; curTime.textContent = fmt(audio.currentTime); durTime.textContent = fmt(audio.duration); } };
   seek.oninput = () => { if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration; };
