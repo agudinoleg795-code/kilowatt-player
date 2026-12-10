@@ -51,6 +51,11 @@ jobs:
 
           css_fix = '''
           <style>
+          .modal-fullscreen {
+            background: rgba(10, 8, 7, 0.65) !important;
+            backdrop-filter: blur(4px) !important;
+            -webkit-backdrop-filter: blur(4px) !important;
+          }
           .list-scroll {
             display: block !important;
             overflow-y: auto !important;
@@ -67,6 +72,10 @@ jobs:
             white-space: nowrap !important;
             overflow: hidden !important;
             text-overflow: ellipsis !important;
+            background: rgba(20, 16, 14, 0.62) !important;
+          }
+          .track-row.active {
+            background: rgba(255, 106, 0, 0.25) !important;
           }
           .tools-row {
             justify-content: space-around !important;
@@ -77,13 +86,10 @@ jobs:
           hook = '''
           <script>
           (function() {
-            // 1. Убираем кнопку с нотой (ручное добавление файлов)
             const addNoteBtn = document.querySelector('button[onclick*="fileInput"]');
             if (addNoteBtn) addNoteBtn.remove();
 
-            // 2. Повтор 1 трека и полноценный разброс (shuffle) при окончании трека
             const repBtn = document.getElementById('repeatBtn');
-            const shufBtn = document.getElementById('shuffleBtn');
             const nextBtn = document.getElementById('nextBtn');
 
             if (repBtn) {
@@ -120,13 +126,11 @@ jobs:
               if (!wiredAudio) {
                 wiredAudio = true;
                 audioEl.onended = function() {
-                  // Если включен повтор 1 трека — крутим его заново
                   if (audioEl.loop || (repBtn && repBtn.classList.contains('active'))) {
                     audioEl.currentTime = 0;
                     audioEl.play();
                     return;
                   }
-                  // Иначе жмем Next (он сам выберет случайный трек, если активен shuffleBtn, или следующий по кругу)
                   if (nextBtn) nextBtn.click();
                 };
               }
