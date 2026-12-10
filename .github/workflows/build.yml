@@ -37,13 +37,16 @@ jobs:
 
           custom_patch = """
           <style>
-            /* Прозрачный фон плейлиста и модалок, чтобы был виден арт bg.png */
-            #playlistDrawer, .modal-drawer, .modal-fullscreen, #eqDrawer {
-              background: rgba(10, 10, 10, 0.45) !important;
-              backdrop-filter: blur(4px) !important;
-              -webkit-backdrop-filter: blur(4px) !important;
+            /* Более прозрачный фон плейлиста и модалок */
+            #playlistDrawer, .modal-drawer, .modal-fullscreen, #dspDrawer {
+              background: rgba(10, 10, 10, 0.22) !important;
+              backdrop-filter: blur(2px) !important;
+              -webkit-backdrop-filter: blur(2px) !important;
             }
-            /* Ровный список без наложения и без белых полос на строках */
+            .search-box {
+              background: rgba(18, 18, 18, 0.45) !important;
+            }
+            /* Ровный список без наложений и прозрачные плашки */
             #playlistContainer, .list-scroll {
               display: flex !important;
               flex-direction: column !important;
@@ -59,17 +62,85 @@ jobs:
               word-break: break-word !important;
               display: flex !important;
               align-items: center !important;
-              background: rgba(18, 18, 18, 0.55) !important;
-              background-color: rgba(18, 18, 18, 0.55) !important;
+              background: rgba(18, 18, 18, 0.35) !important;
+              background-color: rgba(18, 18, 18, 0.35) !important;
               color: #f4edd5 !important;
+              text-shadow: 0 1px 3px #000 !important;
               flex-shrink: 0 !important;
             }
             .track-row.active {
-              background: rgba(180, 95, 20, 0.65) !important;
-              background-color: rgba(180, 95, 20, 0.65) !important;
+              background: rgba(180, 85, 20, 0.45) !important;
+              background-color: rgba(180, 85, 20, 0.45) !important;
               color: #ffffff !important;
             }
           </style>
+          <script>
+          window.addEventListener('DOMContentLoaded', () => {
+            const repBtn = document.getElementById('repeatBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const prevBtn = document.getElementById('prevBtn');
+            if (!repBtn || typeof audio === 'undefined') return;
+
+            let repMode = 0; // 0 = выкл, 1 = весь список по кругу, 2 = один трек
+            const iconAll = `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>`;
+            const iconOne = `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path><text x="12" y="15" font-size="8" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">1</text></svg>`;
+
+            repBtn.onclick = function(e) {
+              e.stopImmediatePropagation();
+              repMode = (repMode + 1) % 3;
+              audio.loop = (repMode === 2);
+              isRepeat = (repMode === 1);
+              this.classList.toggle('active', repMode > 0);
+              this.innerHTML = (repMode === 2) ? iconOne : iconAll;
+            };
+
+            function playRandomTrack() {
+              if (!tracks || !tracks.length) return;
+              if (tracks.length === 1) { loadTrack(0, true); return; }
+              let rnd;
+              do {
+                rnd = Math.floor(Math.random() * tracks.length);
+              } while (rnd === currentIndex);
+              loadTrack(rnd, true);
+            }
+
+            if (nextBtn) {
+              nextBtn.onclick = function(e) {
+                e.stopImmediatePropagation();
+                if (!tracks || !tracks.length) return;
+                if (isShuffle) playRandomTrack();
+                else loadTrack((currentIndex + 1) % tracks.length, true);
+              };
+            }
+
+            if (prevBtn) {
+              prevBtn.onclick = function(e) {
+                e.stopImmediatePropagation();
+                if (!tracks || !tracks.length) return;
+                if (isShuffle) playRandomTrack();
+                else loadTrack((currentIndex - 1 + tracks.length) % tracks.length, true);
+              };
+            }
+
+            audio.onended = function() {
+              if (repMode === 2) {
+                audio.currentTime = 0;
+                audio.play();
+                return;
+              }
+              if (isShuffle) {
+                playRandomTrack();
+              } else {
+                const isLast = currentIndex === tracks.length - 1;
+                if (!isLast || repMode === 1) {
+                  loadTrack((currentIndex + 1) % tracks.length, true);
+                } else {
+                  setPlayState(false);
+                }
+              }
+            };
+          });
+          </script>
           """
 
           if "</head>" in html:
@@ -82,7 +153,7 @@ jobs:
       - name: Initialize Capacitor and install plugins
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @jofr/capacitor-media-session@4
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem @jofr/capacitor-media-session@4
           npx cap init "Kilowatt Player" "com.kilowatt.player" --web-dir=www
           npx cap add android
 
@@ -96,7 +167,7 @@ jobs:
             cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="ic_launcher_background">#000000</color>
+            <color name="ic_launcher_background">#000000</color>
           </resources>
           EOF
             for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
@@ -115,15 +186,16 @@ jobs:
               manifest = f.read()
 
           perms = """
-              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-              <uses-permission android:name="android.permission.WAKE_LOCK" />
+          <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+          <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+          <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+          <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+          <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+          <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+          <uses-permission android:name="android.permission.WAKE_LOCK" />
           """
-          manifest = manifest.replace("<application", perms + "\n    <application", 1)
+
+          manifest = manifest.replace("<application", perms + "\n<application", 1)
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(manifest)
           EOF
