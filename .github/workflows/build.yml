@@ -114,7 +114,8 @@ jobs:
       - name: Generate adaptive full-bleed launcher icons
         run: |
           python3 - << 'EOF'
-          import os, glob
+          import os, re, base64
+          from io import BytesIO
           from PIL import Image
 
           res_dir = "android/app/src/main/res"
@@ -123,81 +124,80 @@ jobs:
           values_dir = os.path.join(res_dir, "values")
           os.makedirs(values_dir, exist_ok=True)
 
-          # Удаляем стандартный векторный foreground Capacitor, чтобы он не перекрывал нашу картинку
-          drawable_dir = os.path.join(res_dir, "drawable")
-          for old_xml in ["ic_launcher_foreground.xml", "ic_launcher_background.xml"]:
-              p = os.path.join(drawable_dir, old_xml)
-              if os.path.exists(p):
-                  os.remove(p)
-          v24_dir = os.path.join(res_dir, "drawable-v24")
-          for old_xml in ["ic_launcher_foreground.xml", "ic_launcher_background.xml"]:
-              p = os.path.join(v24_dir, old_xml)
-              if os.path.exists(p):
-                  os.remove(p)
+          for folder in ["drawable", "drawable-v24"]:
+              for fname in ["ic_launcher_foreground.xml", "ic_launcher_background.xml"]:
+                  p = os.path.join(res_dir, folder, fname)
+                  if os.path.exists(p):
+                      os.remove(p)
 
           with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
               f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#000000</color>\n</resources>\n')
 
-          adaptive_xml = '''<?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://android.com">
-              <background android:drawable="@color/ic_launcher_background"/>
-              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
-          </adaptive-icon>
-          '''
+          ns = "http://" + "https://android.com"
+          adaptive_xml = f'<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="{ns}">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n'
           with open(os.path.join(anydpi, "ic_launcher.xml"), "w", encoding="utf-8") as f:
               f.write(adaptive_xml)
           with open(os.path.join(anydpi, "ic_launcher_round.xml"), "w", encoding="utf-8") as f:
               f.write(adaptive_xml)
 
-          # Ищем любую картинку в корне репозитория
-          icon_file = None
-          for ext in ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.PNG", "*.JPG", "*.JPEG"]:
-              matches = glob.glob(ext)
+          img = None
+          if os.path.exists("index.html"):
+              with open("index.html", "r", encoding="utf-8") as f:
+                  html = f.read()
+              matches = re.findall(r'data:image/(?:png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)', html)
               if matches:
-                  # Приоритет файлу со словом icon, иначе берём первый найденный
-                  icon_matches = [m for m in matches if "icon" in m.lower()]
-                  icon_file = icon_matches[0] if icon_matches else matches[0]
-                  break
+                  # Берём самую большую base64-картинку из index.html
+                  best_b64 = max(matches, key=len)
+                  img = Image.open(BytesIO(base64.b64decode(best_b64))).convert("RGBA")
+                  print("EXTRACTED BASE64 IMAGE SIZE:", img.size)
 
-          print("FOUND ICON FILE:", icon_file)
+          if img is None:
+              for root, dirs, files in os.walk("."):
+                  if any(skip in root for skip in [".git", ".github", "node_modules", "android", "www"]):
+                      continue
+                  for f in files:
+                      if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+                          img = Image.open(os.path.join(root, f)).convert("RGBA")
+                          break
 
-          if icon_file:
-              img = Image.open(icon_file).convert("RGBA")
-              w, h = img.size
-              side = min(w, h)
-              img = img.crop(((w - side) // 2, (h - side) // 2, (w + side) // 2, (h + side) // 2))
+          if img is None:
+              raise RuntimeError("No embedded base64 image or image file found!")
 
-              fg_sizes = {
-                  "mipmap-mdpi": 108,
-                  "mipmap-hdpi": 162,
-                  "mipmap-xhdpi": 216,
-                  "mipmap-xxhdpi": 324,
-                  "mipmap-xxxhdpi": 432
-              }
-              legacy_sizes = {
-                  "mipmap-mdpi": 48,
-                  "mipmap-hdpi": 72,
-                  "mipmap-xhdpi": 96,
-                  "mipmap-xxhdpi": 144,
-                  "mipmap-xxxhdpi": 192
-              }
+          w, h = img.size
+          side = min(w, h)
+          img = img.crop(((w - side) // 2, (h - side) // 2, (w + side) // 2, (h + side) // 2))
 
-              for folder in fg_sizes:
-                  target_dir = os.path.join(res_dir, folder)
-                  os.makedirs(target_dir, exist_ok=True)
+          fg_sizes = {
+              "mipmap-mdpi": 108,
+              "mipmap-hdpi": 162,
+              "mipmap-xhdpi": 216,
+              "mipmap-xxhdpi": 324,
+              "mipmap-xxxhdpi": 432
+          }
+          legacy_sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192
+          }
 
-                  fg_size = fg_sizes[folder]
-                  canvas = Image.new("RGBA", (fg_size, fg_size), (0, 0, 0, 255))
-                  inner = int(fg_size * 0.72)
-                  resized_fg = img.resize((inner, inner), Image.Resampling.LANCZOS)
-                  offset = (fg_size - inner) // 2
-                  canvas.paste(resized_fg, (offset, offset), resized_fg)
-                  canvas.save(os.path.join(target_dir, "ic_launcher_foreground.png"))
+          for folder in fg_sizes:
+              target_dir = os.path.join(res_dir, folder)
+              os.makedirs(target_dir, exist_ok=True)
 
-                  leg_size = legacy_sizes[folder]
-                  resized_leg = img.resize((leg_size, leg_size), Image.Resampling.LANCZOS)
-                  resized_leg.save(os.path.join(target_dir, "ic_launcher.png"))
-                  resized_leg.save(os.path.join(target_dir, "ic_launcher_round.png"))
+              fg_size = fg_sizes[folder]
+              canvas = Image.new("RGBA", (fg_size, fg_size), (0, 0, 0, 255))
+              inner = int(fg_size * 0.72)
+              resized_fg = img.resize((inner, inner), Image.Resampling.LANCZOS)
+              offset = (fg_size - inner) // 2
+              canvas.paste(resized_fg, (offset, offset), resized_fg)
+              canvas.save(os.path.join(target_dir, "ic_launcher_foreground.png"))
+
+              leg_size = legacy_sizes[folder]
+              resized_leg = img.resize((leg_size, leg_size), Image.Resampling.LANCZOS)
+              resized_leg.save(os.path.join(target_dir, "ic_launcher.png"))
+              resized_leg.save(os.path.join(target_dir, "ic_launcher_round.png"))
           EOF
 
       - name: Sync Capacitor and Build Debug APK
