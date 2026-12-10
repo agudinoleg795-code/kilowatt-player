@@ -232,36 +232,37 @@
       } catch (e) {}
     }
 
-    async function scan() {
-      msg('Поиск треков...');
-      const found = [], ext = /\.(mp3|wav|ogg|m4a|flac|aac)$/i;
-      const cap = window.Capacitor, FS = cap?.Plugins?.Filesystem;
-      if (FS) {
-        try { await FS.requestPermissions(); } catch (e) {}
-        async function walk(p, d) {
-          if (d > 4) return;
-          try {
-            const r = await FS.readdir({ path: p, directory: 'EXTERNAL_STORAGE' });
-            for (const f of r.files) {
-              const name = typeof f === 'string' ? f : f.name;
-              const type = typeof f === 'string' ? '' : f.type;
-              const fp = p ? p + '/' + name : name;
-              if (type === 'directory' && !name.startsWith('.') && name !== 'Android') {
-                await walk(fp, d + 1);
-              } else if (ext.test(name)) {
-                const uri = await FS.getUri({ path: fp, directory: 'EXTERNAL_STORAGE' });
-                found.push({
-                  title: name.replace(ext, '').replace(/[_-]+/g, ' '),
-                  folder: p || 'Память',
-                  url: cap.convertFileSrc(uri.uri)
-                });
-              }
+      async function scan() {
+    msg('Поиск треков...');
+    const found = [], ext = /\.(mp3|wav|ogg|m4a|flac|aac|opus|wma)$/i;
+    const cap = window.Capacitor, FS = cap?.Plugins?.Filesystem;
+    if (FS) {
+      try { await FS.requestPermissions(); } catch (e) {}
+      async function walk(p, d) {
+        if (d > 8) return;
+        try {
+          const r = await FS.readdir({ path: p, directory: 'EXTERNAL_STORAGE' });
+          for (const f of r.files) {
+            const name = typeof f === 'string' ? f : f.name;
+            const type = typeof f === 'string' ? '' : f.type;
+            const fp = p ? p + '/' + name : name;
+            if (type === 'directory' && !name.startsWith('.') && name !== 'Android') {
+              await walk(fp, d + 1);
+            } else if (ext.test(name)) {
+              const uri = await FS.getUri({ path: fp, directory: 'EXTERNAL_STORAGE' });
+              found.push({
+                title: name.replace(ext, '').replace(/[_-]+/g, ' '),
+                folder: p || 'Память',
+                url: cap.convertFileSrc(uri.uri)
+              });
             }
-          } catch (e) {}
-        }
-        for (const f of ['Music', 'Download', 'Downloads', 'Audio', 'Recordings', '']) {
-          await walk(f, 0);
-          if (found.length) break;
+          }
+        } catch (e) {}
+      }
+      for (const f of ['Music', 'Download', 'Downloads', 'Audio', 'Recordings', 'Documents', '']) {
+        await walk(f, 0);
+      }
+
         }
         const u = [], seen = new Set();
         for (const t of found) {
@@ -326,7 +327,7 @@
     const next = () => tracks.length && load(shuf && tracks.length > 1 ? Math.floor(Math.random() * tracks.length) : idx + 1, true);
     const prev = () => tracks.length && (aud.currentTime > 3 ? aud.currentTime = 0 : load(shuf && tracks.length > 1 ? Math.floor(Math.random() * tracks.length) : idx - 1, true));
 
-    function setMeta(t) {
+    function setMeta(t) {8
       const art = new URL('icon.png', location.href).href;
       if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({
