@@ -24,14 +24,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Prepare web assets and patch index.html
         run: |
           mkdir -p www
           cp index.html www/index.html
           if [ -f "icon.png" ]; then cp icon.png www/icon.png; fi
+          if [ -f "bg.png" ]; then cp bg.png www/bg.png; fi
 
           python3 - << 'EOF'
           import re
@@ -109,7 +107,7 @@ jobs:
                 });
               }
 
-              // Интеграция с шторкой уведомлений Android (MediaSession)
+              // Интеграция со шторкой уведомлений Android (MediaSession)
               if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession) {
                 const { MediaSession } = window.Capacitor.Plugins;
                 const updateMediaSession = () => {
@@ -203,4 +201,3 @@ jobs:
         with:
           name: Kilowatt-Player-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
