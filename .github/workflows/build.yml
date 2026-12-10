@@ -31,13 +31,12 @@ jobs:
           if [ -f "icon.png" ]; then cp icon.png www/icon.png; fi
           if [ -f "bg.png" ]; then cp bg.png www/bg.png; fi
 
-          python3 - << 'EOF'
+          cat << 'EOF' > patch.py
           with open("www/index.html", "r", encoding="utf-8") as f:
               html = f.read()
 
           custom_patch = """
           <style>
-            /* Более прозрачный фон плейлиста и модалок */
             #playlistDrawer, .modal-drawer, .modal-fullscreen, #dspDrawer {
               background: rgba(10, 10, 10, 0.22) !important;
               backdrop-filter: blur(2px) !important;
@@ -46,7 +45,6 @@ jobs:
             .search-box {
               background: rgba(18, 18, 18, 0.45) !important;
             }
-            /* Ровный список без наложений и прозрачные плашки */
             #playlistContainer, .list-scroll {
               display: flex !important;
               flex-direction: column !important;
@@ -81,9 +79,9 @@ jobs:
             const prevBtn = document.getElementById('prevBtn');
             if (!repBtn || typeof audio === 'undefined') return;
 
-            let repMode = 0; // 0 = выкл, 1 = весь список по кругу, 2 = один трек
-            const iconAll = `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>`;
-            const iconOne = `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path><text x="12" y="15" font-size="8" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">1</text></svg>`;
+            let repMode = 0;
+            const iconAll = '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>';
+            const iconOne = '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path><text x="12" y="15" font-size="8" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">1</text></svg>';
 
             repBtn.onclick = function(e) {
               e.stopImmediatePropagation();
@@ -149,6 +147,8 @@ jobs:
           with open("www/index.html", "w", encoding="utf-8") as f:
               f.write(html)
           EOF
+          sed -i 's/^          //' patch.py
+          python3 patch.py
 
       - name: Initialize Capacitor and install plugins
         run: |
@@ -180,7 +180,7 @@ jobs:
 
       - name: Add Android permissions for audio, notifications and background playback
         run: |
-          python3 - << 'EOF'
+          cat << 'EOF' > perms.py
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
               manifest = f.read()
@@ -199,6 +199,8 @@ jobs:
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(manifest)
           EOF
+          sed -i 's/^          //' perms.py
+          python3 perms.py
 
       - name: Sync Capacitor and build Debug APK
         run: |
