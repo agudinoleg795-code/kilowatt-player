@@ -1,181 +1,206 @@
-name: Build Kilowatt APK
+name: Build Kilowatt Player APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Prepare files
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare web assets and patch index.html
         run: |
           mkdir -p www
-          cp index.html www/
-          [ -f bg.jpg ] && cp bg.jpg www/ || true
-          [ -f bg.png ] && cp bg.png www/ || true
-          [ -f icon.png ] && cp icon.png www/ || true
+          cp index.html www/index.html
+          if [ -f "icon.png" ]; then cp icon.png www/icon.png; fi
 
-      - name: Setup Capacitor
+          python3 - << 'EOF'
+          import re
+
+          with open("www/index.html", "r", encoding="utf-8") as f:
+              html = f.read()
+
+          # 1. Удаляем кнопку ручного добавления треков (с нотой) и кнопку ОБНОВИТЬ
+          html = re.sub(r'<button[^>]*>[^<]*(?:ОБНОВИТЬ|🎵|🎶|&#9835;|&#9834;)[^<]*</button>', '', html, flags=re.IGNORECASE | re.DOTALL)
+          html = re.sub(r'<button[^>]*onclick="[^"]*(?:refresh|reload|addTrack|openFile)[^"]*"[^>]*>.*?</button>', '', html, flags=re.IGNORECASE | re.DOTALL)
+
+          # 2. Делаем уже существующие rgba-фоны плейлиста более прозрачными
+          html = re.sub(
+              r'(\.playlist-modal|\.modal|\.playlist-overlay|#playlistModal)[^{]*\{[^}]*\}',
+              lambda m: re.sub(r'rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*[\d.]+\s*\)', 'rgba(10, 10, 10, 0.38)', m.group(0)),
+              html
+          )
+
+          # 3. Добавляем стили: исправление списка, прозрачный фон и скрытие лишних кнопок
+          custom_patch = """
+          <style>
+            /* Скрываем кнопку ОБНОВИТЬ, если она осталась */
+            button[onclick*="refresh"], button[onclick*="reload"], .refresh-btn, #refresh-btn {
+              display: none !important;
+            }
+            /* Максимально прозрачный фон плейлиста, чтобы четко было видно арт */
+            .playlist-modal, #playlistModal, .modal-overlay, .playlist-overlay {
+              background: rgba(10, 10, 10, 0.38) !important;
+              backdrop-filter: blur(2px) !important;
+              -webkit-backdrop-filter: blur(2px) !important;
+            }
+            /* Исправление наложения строк в списке треков + прозрачность плашек */
+            .list-scroll {
+              display: flex !important;
+              flex-direction: column !important;
+              gap: 8px !important;
+              overflow-y: auto !important;
+            }
+            .track-row {
+              height: auto !important;
+              min-height: 48px !important;
+              padding: 12px 14px !important;
+              line-height: 1.35 !important;
+              white-space: normal !important;
+              word-break: break-word !important;
+              display: flex !important;
+              align-items: center !important;
+              background: rgba(18, 18, 18, 0.42) !important;
+              flex-shrink: 0 !important;
+            }
+            .track-row.active {
+              background: rgba(180, 95, 20, 0.48) !important;
+            }
+          </style>
+
+          <script>
+            document.addEventListener("DOMContentLoaded", function() {
+              // Удаляем кнопку ОБНОВИТЬ по тексту на случай динамической отрисовки
+              document.querySelectorAll("button").forEach(btn => {
+                if (btn.textContent && btn.textContent.toUpperCase().includes("ОБНОВИТЬ")) {
+                  btn.remove();
+                }
+              });
+
+              // Поддержка повтора одного трека и случайного воспроизведения при окончании трека
+              const audio = document.querySelector("audio");
+              if (audio) {
+                audio.addEventListener("ended", function() {
+                  if (window.repeatOne) {
+                    audio.currentTime = 0;
+                    audio.play();
+                  } else if (window.isShuffle && typeof window.playNext === "function") {
+                    window.playNext();
+                  }
+                });
+              }
+
+              // Интеграция с шторкой уведомлений Android (MediaSession)
+              if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession) {
+                const { MediaSession } = window.Capacitor.Plugins;
+                const updateMediaSession = () => {
+                  const titleEl = document.querySelector(".track-title, #trackTitle, .current-title");
+                  const title = titleEl ? titleEl.textContent.trim() : "Kilowatt Player";
+                  MediaSession.setMetadata({
+                    title: title,
+                    artist: "Kilowatt Player",
+                    album: "Playlist"
+                  }).catch(() => {});
+                  MediaSession.setPlaybackState({
+                    playbackState: audio && !audio.paused ? "playing" : "paused"
+                  }).catch(() => {});
+                };
+
+                if (audio) {
+                  audio.addEventListener("play", updateMediaSession);
+                  audio.addEventListener("pause", updateMediaSession);
+                  audio.addEventListener("loadedmetadata", updateMediaSession);
+                }
+
+                MediaSession.setActionHandler({ action: "play" }, () => audio && audio.play());
+                MediaSession.setActionHandler({ action: "pause" }, () => audio && audio.pause());
+                MediaSession.setActionHandler({ action: "nexttrack" }, () => {
+                  const nextBtn = document.querySelector("#nextBtn, .next-btn, [onclick*='next']");
+                  if (nextBtn) nextBtn.click();
+                });
+                MediaSession.setActionHandler({ action: "previoustrack" }, () => {
+                  const prevBtn = document.querySelector("#prevBtn, .prev-btn, [onclick*='prev']");
+                  if (prevBtn) prevBtn.click();
+                });
+              }
+            });
+          </script>
+          """
+
+          if "</head>" in html:
+              html = html.replace("</head>", custom_patch + "\n</head>")
+
+          with open("www/index.html", "w", encoding="utf-8") as f:
+              f.write(html)
+          EOF
+
+      - name: Initialize Capacitor and install plugins
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/assets @jofr/capacitor-media-session@4
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @jofr/capacitor-media-session@4
           npx cap init "Kilowatt Player" "com.kilowatt.player" --web-dir=www
           npx cap add android
 
-      - name: Add permissions and fixes
+      - name: Generate full-bleed app icon without white borders
         run: |
-          cat << 'EOF' > patch_app.py
-          p = 'android/app/src/main/AndroidManifest.xml'
-          s = open(p).read()
-          perms = '''    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-              <uses-permission android:name="android.permission.WAKE_LOCK" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-          '''
-          open(p, 'w').write(s.replace('</manifest>', perms + '</manifest>', 1))
-
-          css_fix = '''
-          <style>
-          .modal-fullscreen {
-            background: rgba(10, 8, 7, 0.65) !important;
-            backdrop-filter: blur(4px) !important;
-            -webkit-backdrop-filter: blur(4px) !important;
-          }
-          .list-scroll {
-            display: block !important;
-            overflow-y: auto !important;
-            padding-bottom: 24px !important;
-          }
-          .track-row {
-            display: block !important;
-            width: 100% !important;
-            height: auto !important;
-            min-height: 44px !important;
-            padding: 12px 14px !important;
-            margin-bottom: 8px !important;
-            line-height: 1.35 !important;
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-            background: rgba(20, 16, 14, 0.62) !important;
-          }
-          .track-row.active {
-            background: rgba(255, 106, 0, 0.25) !important;
-          }
-          .tools-row {
-            justify-content: space-around !important;
-          }
-          </style>
-          '''
-
-          hook = '''
-          <script>
-          (function() {
-            const addNoteBtn = document.querySelector('button[onclick*="fileInput"]');
-            if (addNoteBtn) addNoteBtn.remove();
-
-            const repBtn = document.getElementById('repeatBtn');
-            const nextBtn = document.getElementById('nextBtn');
-
-            if (repBtn) {
-              repBtn.title = 'Повтор 1 трека';
-              repBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path><text x="10.2" y="14.5" font-size="7" font-weight="bold" fill="currentColor" stroke="none">1</text></svg>';
-            }
-
-            const origPlay = HTMLMediaElement.prototype.play;
-            const origPause = HTMLMediaElement.prototype.pause;
-            let wiredAudio = false;
-
-            function syncNativeMS(state) {
-              const ms = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession;
-              if (!ms) return;
-              const titleEl = document.getElementById('trackTitle');
-              const title = titleEl ? titleEl.textContent.trim() : 'Kilowatt Player';
-              try {
-                ms.setMetadata({
-                  title: title,
-                  artist: 'Kilowatt Player',
-                  album: 'Metal DSP Library',
-                  artwork: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }]
-                });
-                ms.setPlaybackState({ playbackState: state });
-                ms.setActionHandler({ action: 'play' }, () => { document.getElementById('playBtn').click(); });
-                ms.setActionHandler({ action: 'pause' }, () => { document.getElementById('playBtn').click(); });
-                ms.setActionHandler({ action: 'previoustrack' }, () => { document.getElementById('prevBtn').click(); });
-                ms.setActionHandler({ action: 'nexttrack' }, () => { document.getElementById('nextBtn').click(); });
-              } catch (e) {}
-            }
-
-            HTMLMediaElement.prototype.play = function() {
-              const audioEl = this;
-              if (!wiredAudio) {
-                wiredAudio = true;
-                audioEl.onended = function() {
-                  if (audioEl.loop || (repBtn && repBtn.classList.contains('active'))) {
-                    audioEl.currentTime = 0;
-                    audioEl.play();
-                    return;
-                  }
-                  if (nextBtn) nextBtn.click();
-                };
-              }
-              const res = origPlay.apply(this, arguments);
-              syncNativeMS('playing');
-              return res;
-            };
-
-            HTMLMediaElement.prototype.pause = function() {
-              const res = origPause.apply(this, arguments);
-              syncNativeMS('paused');
-              return res;
-            };
-          })();
-          </script>
-          '''
-
-          html_path = 'www/index.html'
-          html = open(html_path, encoding='utf-8').read()
-          if '</head>' in html:
-              html = html.replace('</head>', css_fix + '\n</head>', 1)
-          if '</body>' in html:
-              html = html.replace('</body>', hook + '\n</body>', 1)
-          open(html_path, 'w', encoding='utf-8').write(html)
-          EOF
-          python3 patch_app.py
-
-      - name: App icon
-        run: |
-          if [ -f icon.png ]; then
-            mkdir -p assets
-            cp icon.png assets/icon-only.png
-            cp icon.png assets/icon-foreground.png
-            cp icon.png assets/icon-background.png
-            npx capacitor-assets generate --android
+          if [ -f "icon.png" ]; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+            for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+              mkdir -p android/app/src/main/res/$dir
+              convert icon.png -resize 192x192 android/app/src/main/res/$dir/ic_launcher.png
+              convert icon.png -resize 192x192 android/app/src/main/res/$dir/ic_launcher_round.png
+              convert icon.png -resize 192x192 android/app/src/main/res/$dir/ic_launcher_foreground.png
+            done
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
           fi
 
-      - name: Build APK
+      - name: Add Android permissions for notifications and background playback
+        run: |
+          python3 - << 'EOF'
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              manifest = f.read()
+
+          perms = """
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+          """
+          manifest = manifest.replace("<application", perms + "\n    <application")
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(manifest)
+          EOF
+
+      - name: Sync Capacitor and Build Debug APK
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
           name: Kilowatt-Player-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          
