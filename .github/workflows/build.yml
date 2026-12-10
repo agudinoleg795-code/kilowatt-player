@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Prepare files
         run: |
@@ -35,7 +35,7 @@ jobs:
           npx cap add android
 
       - name: Add permissions
-        run: python3 -c "p='android/app/src/main/AndroidManifest.xml'; s=open(p).read(); open(p,'w').write(s.replace('<application', '<uses-permission android:name=\"android.permission.READ_MEDIA_AUDIO\"/><uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\"/><application android:requestLegacyExternalStorage=\"true\"', 1))"
+        run: python3 -c "p='android/app/src/main/AndroidManifest.xml'; s=open(p).read(); open(p,'w').write(s.replace('</manifest>', '    <uses-permission android:name=\"android.permission.READ_MEDIA_AUDIO\"/>\n    <uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\"/>\n</manifest>', 1))"
 
       - name: App icon
         run: |
