@@ -68,14 +68,32 @@ jobs:
             overflow: hidden !important;
             text-overflow: ellipsis !important;
           }
+          .tools-row {
+            justify-content: space-around !important;
+          }
           </style>
           '''
 
           hook = '''
           <script>
           (function() {
+            // 1. Убираем кнопку с нотой (ручное добавление файлов)
+            const addNoteBtn = document.querySelector('button[onclick*="fileInput"]');
+            if (addNoteBtn) addNoteBtn.remove();
+
+            // 2. Повтор 1 трека и полноценный разброс (shuffle) при окончании трека
+            const repBtn = document.getElementById('repeatBtn');
+            const shufBtn = document.getElementById('shuffleBtn');
+            const nextBtn = document.getElementById('nextBtn');
+
+            if (repBtn) {
+              repBtn.title = 'Повтор 1 трека';
+              repBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path><text x="10.2" y="14.5" font-size="7" font-weight="bold" fill="currentColor" stroke="none">1</text></svg>';
+            }
+
             const origPlay = HTMLMediaElement.prototype.play;
             const origPause = HTMLMediaElement.prototype.pause;
+            let wiredAudio = false;
 
             function syncNativeMS(state) {
               const ms = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession;
@@ -98,6 +116,20 @@ jobs:
             }
 
             HTMLMediaElement.prototype.play = function() {
+              const audioEl = this;
+              if (!wiredAudio) {
+                wiredAudio = true;
+                audioEl.onended = function() {
+                  // Если включен повтор 1 трека — крутим его заново
+                  if (audioEl.loop || (repBtn && repBtn.classList.contains('active'))) {
+                    audioEl.currentTime = 0;
+                    audioEl.play();
+                    return;
+                  }
+                  // Иначе жмем Next (он сам выберет случайный трек, если активен shuffleBtn, или следующий по кругу)
+                  if (nextBtn) nextBtn.click();
+                };
+              }
               const res = origPlay.apply(this, arguments);
               syncNativeMS('playing');
               return res;
