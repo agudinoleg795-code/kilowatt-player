@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
 
       - name: Prepare files
         run: |
@@ -35,7 +35,14 @@ jobs:
           npx cap add android
 
       - name: Add permissions
-        run: python3 -c "p='android/app/src/main/AndroidManifest.xml'; s=open(p).read(); open(p,'w').write(s.replace('</manifest>', '    <uses-permission android:name=\"android.permission.READ_MEDIA_AUDIO\"/>\n    <uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\"/>\n</manifest>', 1))"
+        run: |
+          cat << 'EOF' > add_perms.py
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          perms = '    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n'
+          open(p, 'w').write(s.replace('</manifest>', perms + '</manifest>', 1))
+          EOF
+          python3 add_perms.py
 
       - name: App icon
         run: |
@@ -43,7 +50,8 @@ jobs:
             mkdir -p assets
             cp icon.png assets/icon-only.png
             cp icon.png assets/icon-foreground.png
-            npx capacitor-assets generate --android --iconBackgroundColor "#000000"
+            cp icon.png assets/icon-background.png
+            npx capacitor-assets generate --android
           fi
 
       - name: Build APK
@@ -57,4 +65,3 @@ jobs:
         with:
           name: Kilowatt-Player-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
