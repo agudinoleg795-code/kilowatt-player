@@ -1,0 +1,63 @@
+name: Build Kilowatt APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Init Capacitor Project
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Kilowatt" "com.kilowatt.player" --web-dir .
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync("capacitor.config.json"));
+            cfg.server = {
+              url: "https://github.io",
+              cleartext: true
+            };
+            fs.writeFileSync("capacitor.config.json", JSON.stringify(cfg, null, 2));
+          '
+          npx cap add android
+
+      - name: Set App Icon from icon.png
+        run: |
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p android/app/src/main/res/$dir
+            convert icon.png -resize 192x192 android/app/src/main/res/$dir/ic_launcher.png
+            convert icon.png -resize 192x192 android/app/src/main/res/$dir/ic_launcher_round.png
+            convert icon.png -resize 192x192 android/app/src/main/res/$dir/ic_launcher_foreground.png
+          done
+          find android/app/src/main/res -name "ic_launcher*.xml" -delete
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kilowatt-Player-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
