@@ -475,17 +475,18 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  if (MS) {
-    MS.setActionHandler({ action: 'play' }, () => aud.play());
-    MS.setActionHandler({ action: 'pause' }, () => aud.pause());
-    MS.setActionHandler({ action: 'previoustrack' }, () => playIdx((idx - 1 + tracks.length) % tracks.length));
-    MS.setActionHandler({ action: 'nexttrack' }, () => playIdx((idx + 1) % tracks.length));
+    if (MS) {
+    MS.setActionHandler({ action: 'play' }, () => play());
+    MS.setActionHandler({ action: 'pause' }, () => pause());
+    MS.setActionHandler({ action: 'previoustrack' }, () => prev());
+    MS.setActionHandler({ action: 'nexttrack' }, () => next());
   } else if ('mediaSession' in navigator) {
-    navigator.mediaSession.setActionHandler('play', () => aud.play());
-    navigator.mediaSession.setActionHandler('pause', () => aud.pause());
-    navigator.mediaSession.setActionHandler('previoustrack', () => playIdx((idx - 1 + tracks.length) % tracks.length));
-    navigator.mediaSession.setActionHandler('nexttrack', () => playIdx((idx + 1) % tracks.length));
-  }
+    navigator.mediaSession.setActionHandler('play', () => play());
+    navigator.mediaSession.setActionHandler('pause', () => pause());
+    navigator.mediaSession.setActionHandler('previoustrack', () => prev());
+    navigator.mediaSession.setActionHandler('nexttrack', () => next());
+ }
+ 
 
   aud.addEventListener('play', updMS);
   aud.addEventListener('pause', updMS);
