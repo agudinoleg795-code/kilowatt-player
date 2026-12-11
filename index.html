@@ -233,35 +233,43 @@ const msg = (t) => {
 
 const fmt = (s) => isFinite(s) ? Math.floor(s / 60) + ':' + (Math.floor(s % 60) < 10 ? '0' : '') + Math.floor(s % 60) : '0:00';
 
-    let spaceDry, spaceWet;
+      let spaceDry, spaceWet;
   function initEQ() {
     if (ctx) return;
     try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
       const src = ctx.createMediaElementSource(aud);
       bf = ctx.createBiquadFilter(); bf.type = 'lowshelf'; bf.frequency.value = 120;
       mf = ctx.createBiquadFilter(); mf.type = 'peaking'; mf.frequency.value = 1000;
       tf = ctx.createBiquadFilter(); tf.type = 'highshelf'; tf.frequency.value = 6000;
 
-      const conv = ctx.createConvolver();
-      const len = ctx.sampleRate * 2.8;
-      const imp = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) {
-        const d = imp.getChannelData(c);
-        for (let i = 0; i < len; i++) {
-          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
-        }
-      }
-      conv.buffer = imp;
+      const dL = ctx.createDelay(1.0); dL.delayTime.value = 0.24;
+      const dR = ctx.createDelay(1.0); dR.delayTime.value = 0.37;
+      const fbL = ctx.createGain(); fbL.gain.value = 0.42;
+      const fbR = ctx.createGain(); fbR.gain.value = 0.42;
+      const damp = ctx.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 3200;
+      const merger = ctx.createChannelMerger(2);
+
+      dL.connect(fbL); fbL.connect(dR);
+      dR.connect(fbR); fbR.connect(damp); damp.connect(dL);
+      dL.connect(merger, 0, 0);
+      dR.connect(merger, 0, 1);
 
       spaceDry = ctx.createGain(); spaceDry.gain.value = 1;
       spaceWet = ctx.createGain(); spaceWet.gain.value = 0;
 
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -3; comp.knee.value = 6; comp.ratio.value = 12;
+      comp.attack.value = 0.003; comp.release.value = 0.15;
+
       src.connect(bf); bf.connect(mf); mf.connect(tf);
-      tf.connect(spaceDry); spaceDry.connect(ctx.destination);
-      tf.connect(conv); conv.connect(spaceWet); spaceWet.connect(ctx.destination);
+      tf.connect(spaceDry); spaceDry.connect(comp);
+      tf.connect(dL); tf.connect(dR);
+      merger.connect(spaceWet); spaceWet.connect(comp);
+      comp.connect(ctx.destination);
     } catch (e) {}
  }
+ 
                                       
  
 
