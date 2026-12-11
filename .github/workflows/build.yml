@@ -27,7 +27,8 @@ jobs:
       - name: Prepare web assets
         run: |
           mkdir -p www
-          cp index.html bg.png icon.png www/
+          cp index.html bg.png bg2.webp list.webp icon.png www/
+                  
 
       - name: Install Capacitor & Plugins
         run: |
