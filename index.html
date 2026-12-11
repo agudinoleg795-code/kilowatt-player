@@ -450,24 +450,47 @@ document.getElementById('treb').oninput = (e) => { initEQ(); if (tf) tf.gain.val
 window.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => scan(true), 500);
 });
- if ('mediaSession' in navigator) {
+  const MS = window.Capacitor?.Plugins?.MediaSession;
   const updMS = () => {
     const t = tracks[idx] || {};
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: t.title || 'Kilowatt Player',
-      artist: t.folder || 'Kilowatt',
-      artwork: [{ src: 'bg2.webp', sizes: '512x512', type: 'image/webp' }]
-    });
-    navigator.mediaSession.playbackState = aud.paused ? 'paused' : 'playing';
+    const title = t.title || 'Kilowatt Player';
+    const artist = t.folder || 'Kilowatt';
+    const playbackState = aud.paused ? 'paused' : 'playing';
+
+    if (MS) {
+      MS.setMetadata({
+        title: title,
+        artist: artist,
+        album: 'Kilowatt Player',
+        artwork: [{ src: 'bg2.webp', sizes: '512x512', type: 'image/webp' }]
+      }).catch(() => {});
+      MS.setPlaybackState({ playbackState }).catch(() => {});
+    } else if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: title,
+        artist: artist,
+        artwork: [{ src: 'bg2.webp', sizes: '512x512', type: 'image/webp' }]
+      });
+      navigator.mediaSession.playbackState = playbackState;
+    }
   };
+
+  if (MS) {
+    MS.setActionHandler({ action: 'play' }, () => aud.play());
+    MS.setActionHandler({ action: 'pause' }, () => aud.pause());
+    MS.setActionHandler({ action: 'previoustrack' }, () => playIdx((idx - 1 + tracks.length) % tracks.length));
+    MS.setActionHandler({ action: 'nexttrack' }, () => playIdx((idx + 1) % tracks.length));
+  } else if ('mediaSession' in navigator) {
+    navigator.mediaSession.setActionHandler('play', () => aud.play());
+    navigator.mediaSession.setActionHandler('pause', () => aud.pause());
+    navigator.mediaSession.setActionHandler('previoustrack', () => playIdx((idx - 1 + tracks.length) % tracks.length));
+    navigator.mediaSession.setActionHandler('nexttrack', () => playIdx((idx + 1) % tracks.length));
+  }
+
   aud.addEventListener('play', updMS);
   aud.addEventListener('pause', updMS);
   aud.addEventListener('loadedmetadata', updMS);
-  navigator.mediaSession.setActionHandler('play', () => aud.play());
-  navigator.mediaSession.setActionHandler('pause', () => aud.pause());
-  navigator.mediaSession.setActionHandler('previoustrack', () => document.getElementById('prev')?.click());
-  navigator.mediaSession.setActionHandler('nexttrack', () => document.getElementById('next')?.click());
- }
+ 
  
 </script>
 </body>
