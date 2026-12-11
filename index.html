@@ -123,8 +123,8 @@
 
 <div class="ui">
   <div class="brand">Kilowatt</div>
-  <div class="title" id="title">НЕТ ТРЕКОВ</div>
-  <div class="meta" id="meta">Нажмите ≡ для списка</div>
+  <div class="title" id="title">ПОИСК ТРЕКОВ...</div>
+  <div class="meta" id="meta">Сканирую память телефона</div>
 
   <div class="bar-row">
     <span class="t-lbl" id="cTime">0:00</span>
@@ -198,14 +198,13 @@
       <input type="range" id="treb" min="-12" max="15" value="2" />
     </div>
   </div>
-</div>
-
-<audio id="aud" preload="auto"></audio>
+     </div>
+     <audio id="aud" preload="auto"></audio>
 <input type="file" id="fin" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple hidden />
 
 <script>
-window.onerror = function(m, s, l, c) { try { toast.textContent = 'Ошибка: ' + m; toast.style.display = 'block'; } catch (e) {} return true; };
-window.addEventListener('unhandledrejection', function(e) { /* молча, чтобы не ронять */ });
+window.onerror = function(m) { try { toast.textContent = 'Ошибка: ' + m; toast.style.display = 'block'; } catch (e) {} return true; };
+window.addEventListener('unhandledrejection', function() {});
 const aud = document.getElementById('aud'),
       pIcon = document.getElementById('pIcon'),
       seek = document.getElementById('seek'),
@@ -235,15 +234,86 @@ function initEQ() {
   } catch (e) {}
 }
 
-function scan() {
-  msg('Открываю список файлов устройства...');
-  setTimeout(() => {
-    try { document.getElementById('fin').click(); }
-    catch (e) { msg('Не удалось открыть выбор файлов'); }
-  }, 300);
-}
+async function scan(silent = false) {
+  const cap = window.Capacitor;
+  const fs = cap && cap.Plugins && cap.Plugins.Filesystem;
 
-function render() {
+  if (!fs) {
+    document.getElementById('title').textContent = 'НЕТ ТРЕКОВ';
+    document.getElementById('meta').textContent = 'Нажмите ≡ для списка';
+    if (!silent) {
+      msg('Открываю список файлов устройства...');
+      setTimeout(() => {
+        try { document.getElementById('fin').click(); }
+        catch (e) { msg('Не удалось открыть выбор файлов'); }
+      }, 300);
+    }
+    return;
+  }
+
+  try {
+    let perm = await fs.checkPermissions();
+    if (perm.publicStorage !== 'granted') {
+      perm = await fs.requestPermissions();
+    }
+    if (perm.publicStorage !== 'granted') {
+      document.getElementById('title').textContent = 'НЕТ ДОСТУПА';
+      document.getElementById('meta').textContent = 'Нажмите ≡ → Найти';
+      if (!silent) msg('Разрешите доступ к музыке');
+      return;
+    }
+  } catch (e) {}
+
+  if (!silent) msg('Ищу музыку в телефоне...');
+
+  const AUDIO_EXT = /\.(mp3|m4a|flac|wav|ogg|aac)$/i;
+  const SKIP_DIRS = new Set([
+    'Android', 'DCIM', 'Pictures', 'Movies', 'Alarms',
+    'Notifications', 'Ringtones', 'Audiobooks', '.thumbnails'
+  ]);
+  const found = [];
+
+  async function walk(dirPath, depth = 0) {
+    if (depth > 4) return;
+    try {
+      const res = await fs.readdir({ path: dirPath, directory: 'EXTERNAL_STORAGE' });
+      for (const item of (res.files || [])) {
+        const name = typeof item === 'string' ? item : item.name;
+        if (!name || name.startsWith('.')) continue;
+
+        const fullPath = dirPath ? `${dirPath}/${name}` : name;
+        const isDir = typeof item === 'object' ? item.type === 'directory' : !name.includes('.');
+
+        if (isDir) {
+          if (!SKIP_DIRS.has(name)) await walk(fullPath, depth + 1);
+        } else if (AUDIO_EXT.test(name)) {
+          try {
+            const uriRes = await fs.getUri({ path: fullPath, directory: 'EXTERNAL_STORAGE' });
+            found.push({
+              title: name.replace(AUDIO_EXT, ''),
+              folder: dirPath || 'Память телефона',
+              url: cap.convertFileSrc(uriRes.uri)
+            });
+          } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  }
+
+  await walk('', 0);
+
+  if (found.length) {
+    found.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
+    tracks = found;
+    load(0, false);
+    msg(`Найдено треков: ${tracks.length}`);
+  } else {
+    document.getElementById('title').textContent = 'НЕТ ТРЕКОВ';
+    document.getElementById('meta').textContent = 'Нажмите ≡ → Файлы';
+    if (!silent) msg('Треки не найдены');
+  }
+}
+ function render() {
   document.getElementById('cnt').textContent = tracks.length;
   const l = document.getElementById('list');
   l.innerHTML = '';
@@ -353,7 +423,7 @@ vol.oninput = () => {
 
 document.getElementById('listBtn').onclick = () => document.getElementById('pPanel').classList.add('open');
 document.getElementById('clsL').onclick = () => document.getElementById('pPanel').classList.remove('open');
-document.getElementById('scan').onclick = scan;
+document.getElementById('scan').onclick = () => scan(false);
 document.getElementById('eqBtn').onclick = () => document.getElementById('ePanel').classList.add('open');
 document.getElementById('clsE').onclick = () => document.getElementById('ePanel').classList.remove('open');
 document.getElementById('pick').onclick = () => document.getElementById('fin').click();
@@ -371,6 +441,10 @@ document.getElementById('fin').onchange = (e) => {
 document.getElementById('bass').oninput = (e) => { initEQ(); if (bf) bf.gain.value = e.target.value; };
 document.getElementById('mid').oninput = (e) => { initEQ(); if (mf) mf.gain.value = e.target.value; };
 document.getElementById('treb').oninput = (e) => { initEQ(); if (tf) tf.gain.value = e.target.value; };
+
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => scan(true), 500);
+});
 </script>
 </body>
 </html>
