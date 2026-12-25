@@ -24,32 +24,43 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Prepare web assets
+      - name: Prepare and optimize web assets
         run: |
           mkdir -p www
           cp index.html *.png *.webp www/ 2>/dev/null || true
-                  
-                  
+          python3 -c '
+          import os
+          from PIL import Image
+          for f in os.listdir("www"):
+              if f.endswith(".png") and f != "icon.png":
+                  p = os.path.join("www", f)
+                  img = Image.open(p)
+                  if img.width > 1280:
+                      ratio = 1280 / img.width
+                      img = img.resize((1280, int(img.height * ratio)), Image.Resampling.LANCZOS)
+                  img.save(p, optimize=True)
+          ' || true
 
       - name: Install Capacitor & Plugins
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @jofr/capacitor-media-session@4
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @jofr/capacitor-media-session@4
           npx cap init "Kilowatt Player" "com.kilowatt.player" --web-dir=www
           npx cap add android
 
-      - name: Configure Android Permissions & Icons
+      - name: Configure Android Permissions, Icons & Size Optimization
         run: |
-          python3 - << 'EOF'
+          python3 << 'EOF'
           import os, shutil
 
+          # 1. Права в AndroidManifest.xml
           manifest_path = 'android/app/src/main/AndroidManifest.xml'
           with open(manifest_path, 'r', encoding='utf-8') as f:
               manifest = f.read()
 
           perms = '''
               <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -59,11 +70,28 @@ jobs:
           with open(manifest_path, 'w', encoding='utf-8') as f:
               f.write(manifest)
 
-          res_dir = 'android/app/src/main/res'
-          for root, dirs, files in os.walk(res_dir):
-              for file in files:
-                  if file.startswith('ic_launcher') and file.endswith('.png'):
-                      shutil.copy('icon.png', os.path.join(root, file))
+          # 2. Уменьшаем размер APK (только arm64-v8a для современных телефонов)
+          gradle_path = 'android/app/build.gradle'
+          with open(gradle_path, 'r', encoding='utf-8') as f:
+              gradle = f.read()
+
+          abi_config = '''
+              defaultConfig {
+                  ndk {
+                      abiFilters "arm64-v8a"
+                  }
+          '''
+          gradle = gradle.replace('defaultConfig {', abi_config, 1)
+          with open(gradle_path, 'w', encoding='utf-8') as f:
+              f.write(gradle)
+
+          # 3. Замена иконки без белой рамки
+          if os.path.exists('icon.png'):
+              res_dir = 'android/app/src/main/res'
+              for root, dirs, files in os.walk(res_dir):
+                  for file in files:
+                      if file.startswith('ic_launcher') and file.endswith('.png'):
+                          shutil.copy('icon.png', os.path.join(root, file))
           EOF
 
       - name: Sync Capacitor
@@ -80,4 +108,3 @@ jobs:
         with:
           name: Kilowatt-Player-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
