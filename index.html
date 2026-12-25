@@ -15,32 +15,39 @@
   }
   .vignette {
     position: absolute; inset: 0; pointer-events: none; z-index: 1;
-    background: linear-gradient(180deg, rgba(5,3,2,0.2) 0%, rgba(5,3,2,0.12) 48%, rgba(8,4,2,0.88) 72%, rgba(5,3,2,0.97) 100%);
-    transition: opacity 0.6s ease;
+    background: linear-gradient(180deg, rgba(5,3,2,0.18) 0%, rgba(5,3,2,0.1) 48%, rgba(8,4,2,0.88) 72%, rgba(5,3,2,0.97) 100%);
   }
-  body.is-playing .vignette { animation: bgHeat 2.4s ease-in-out infinite alternate; }
-  @keyframes bgHeat { 0% { opacity: 0.88; } 100% { opacity: 1; } }
 
-  .embers { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; opacity: 0; transition: opacity 0.5s ease; }
+  .skull-eyes {
+    position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    opacity: 0; transition: opacity 0.12s ease-out;
+    --fire: 0.25;
+  }
+  body.is-playing .skull-eyes { opacity: 1; }
+  .eye {
+    position: absolute; top: 38.5%; width: 58px; height: 42px; border-radius: 50%;
+    transform: translate(-50%, -50%) scale(calc(0.85 + var(--fire) * 0.45));
+    background: radial-gradient(circle, rgba(255,245,190,calc(0.45 + var(--fire)*0.55)) 0%, rgba(255,110,0,calc(0.35 + var(--fire)*0.6)) 42%, rgba(255,40,0,0) 75%);
+    box-shadow: 0 0 calc(14px + var(--fire)*28px) rgba(255,105,0,calc(0.4 + var(--fire)*0.6)), 0 0 calc(28px + var(--fire)*45px) rgba(255,45,0,calc(0.25 + var(--fire)*0.65));
+    mix-blend-mode: screen;
+  }
+  .eye.left { left: 36.5%; }
+  .eye.right { left: 64.5%; }
+
+  .embers { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; opacity: 0; transition: opacity 0.4s ease; }
   body.is-playing .embers { opacity: 1; }
   .embers span {
-    position: absolute; bottom: -12px; width: 4px; height: 4px; border-radius: 50%;
-    background: radial-gradient(circle, #fff3b0 0%, #ff7b00 60%, transparent 100%);
-    box-shadow: 0 0 8px #ff6a00, 0 0 14px #ff3300;
-    animation: emberRise 3.2s linear infinite;
+    position: absolute; bottom: -14px; width: 4px; height: 4px; border-radius: 50%;
+    background: radial-gradient(circle, #fff5c0 0%, #ff7b00 60%, transparent 100%);
+    box-shadow: 0 0 8px #ff6a00, 0 0 15px #ff3300;
+    animation: emberRise 3s linear infinite;
   }
-  .embers span:nth-child(1) { left: 14%; animation-duration: 2.8s; animation-delay: 0s; }
-  .embers span:nth-child(2) { left: 28%; animation-duration: 3.5s; animation-delay: 0.7s; width: 5px; height: 5px; }
-  .embers span:nth-child(3) { left: 44%; animation-duration: 2.6s; animation-delay: 1.2s; }
-  .embers span:nth-child(4) { left: 58%; animation-duration: 3.1s; animation-delay: 0.3s; width: 3px; height: 3px; }
-  .embers span:nth-child(5) { left: 72%; animation-duration: 2.9s; animation-delay: 1.5s; }
-  .embers span:nth-child(6) { left: 86%; animation-duration: 3.6s; animation-delay: 0.9s; width: 5px; height: 5px; }
   @keyframes emberRise {
     0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
-    15% { opacity: 1; }
-    50% { transform: translateY(-38vh) translateX(12px) scale(0.85); }
-    85% { opacity: 0.8; }
-    100% { transform: translateY(-78vh) translateX(-10px) scale(0.2); opacity: 0; }
+    12% { opacity: 1; }
+    50% { transform: translateY(-42vh) translateX(14px) scale(0.85); }
+    85% { opacity: 0.85; }
+    100% { transform: translateY(-88vh) translateX(-12px) scale(0.2); opacity: 0; }
   }
   .ui { position: relative; z-index: 2; width: 100%; padding: 10px 20px 22px; display: flex; flex-direction: column; align-items: center; gap: 11px; }
   .title {
@@ -103,25 +110,26 @@
 
   .panel {
     position: fixed; inset: 0; z-index: 20;
-    background: linear-gradient(180deg, rgba(16,9,5,0.86) 0%, rgba(10,6,4,0.96) 100%), url('list.webp') center/cover no-repeat;
+    background: linear-gradient(180deg, rgba(16,9,5,0.88) 0%, rgba(10,6,4,0.97) 100%), url('list.webp') center/cover no-repeat;
     display: none; flex-direction: column; padding: 18px 14px;
   }
   .panel.open { display: flex; }
   .p-head {
     display: flex; justify-content: space-between; align-items: center;
-    padding-bottom: 10px; border-bottom: 1px solid rgba(255,123,0,0.45); margin-bottom: 10px;
+    padding-bottom: 10px; border-bottom: 1px solid rgba(255,123,0,0.45); margin-bottom: 12px;
     text-shadow: 0 0 10px rgba(255,106,0,0.55);
   }
   .chip {
     background: radial-gradient(circle at 50% 30%, #361e11 0%, #180d07 100%);
-    border: 1.5px solid #c96420; border-radius: 8px;
-    color: #ffdfb8; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
-    box-shadow: 0 0 10px rgba(255,106,0,0.28);
+    border: 1.5px solid #c96420; border-radius: 18px;
+    color: #ffdfb8; padding: 8px 6px; font-size: 13px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 0 10px rgba(255,106,0,0.25); text-align: center;
   }
-  .presets { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
+  .chip.act-p { border-color: #ff9d00; background: rgba(255, 106, 0, 0.25); color: #fff; }
+  .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
   .eq-row { display: flex; align-items: center; gap: 8px; }
-  .eq-lbl { width: 70px; white-space: nowrap; font-size: 11px; font-weight: 700; color: #ffdfb8; }
-  .eq-val { width: 36px; font-size: 11px; font-weight: 700; color: #ff9d42; text-align: right; }
+  .eq-lbl { width: 66px; white-space: nowrap; font-size: 12px; font-weight: 700; color: #ffdfb8; }
+  .eq-val { width: 34px; font-size: 12px; font-weight: 700; color: #ff9d42; text-align: right; }
 
   .scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
   .row {
@@ -145,7 +153,8 @@
 </head>
 <body>
 <div class="vignette"></div>
-<div class="embers"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<div class="skull-eyes" id="eyes"><div class="eye left"></div><div class="eye right"></div></div>
+<div class="embers" id="embersBox"></div>
 <div id="toast" class="toast"></div>
 
 <div class="ui">
@@ -182,9 +191,9 @@
   <div class="p-head">
     <span style="color:#ff8c38;font-weight:700;">ТРЕКИ (<span id="cnt">0</span>)</span>
     <div style="display:flex;gap:8px;">
-      <button class="chip" id="scan">Найти</button>
-      <button class="chip" id="pick">Файлы</button>
-      <button class="chip" id="clsL">✕</button>
+      <button class="chip" style="padding:6px 12px;" id="scan">Найти</button>
+      <button class="chip" style="padding:6px 12px;" id="pick">Файлы</button>
+      <button class="chip" style="padding:6px 12px;" id="clsL">✕</button>
     </div>
   </div>
   <div class="scroll" id="list"></div>
@@ -192,22 +201,21 @@
 
 <div class="panel" id="ePanel">
   <div class="p-head">
-    <span style="color:#ff8c38;font-weight:700;">СТУДИЯ 10 ПОЛОС + ЛАМПА</span>
-    <button class="chip" id="clsE">✕</button>
+    <span style="color:#ff8c38;font-weight:700;">СТУДИЯ 10 ПОЛОС</span>
+    <button class="chip" style="padding:6px 12px;" id="clsE">✕</button>
   </div>
   <div class="presets">
-    <button class="chip" onclick="setPreset('studio')">🔥 Студия</button>
-    <button class="chip" onclick="setPreset('bass')">💥 Саб-Бас</button>
-    <button class="chip" onclick="setPreset('car')">🚗 Автозвук</button>
-    <button class="chip" onclick="setPreset('rock')">🎸 Рок</button>
-    <button class="chip" onclick="setPreset('metal')">🤘 Метал</button>
-    <button class="chip" onclick="setPreset('rap')">🎤 Рэп</button>
-    <button class="chip" onclick="setPreset('club')">🎛 Клуб</button>
-    <button class="chip" onclick="setPreset('vocal')">🎙 Вокал</button>
-    <button class="chip" onclick="setPreset('night')">🌙 Ночь</button>
-    <button class="chip" onclick="setPreset('flat')">Сброс</button>
+    <button class="chip" id="pr_studio" onclick="setPreset('studio')">Студия</button>
+    <button class="chip" id="pr_bass" onclick="setPreset('bass')">Саб-Бас</button>
+    <button class="chip" id="pr_car" onclick="setPreset('car')">Автозвук</button>
+    <button class="chip" id="pr_rock" onclick="setPreset('rock')">Рок</button>
+    <button class="chip" id="pr_metal" onclick="setPreset('metal')">Метал</button>
+    <button class="chip" id="pr_night" onclick="setPreset('night')">Ночь</button>
+    <button class="chip" id="pr_club" onclick="setPreset('club')">Клуб</button>
+    <button class="chip" id="pr_vocal" onclick="setPreset('vocal')">Вокал</button>
+    <button class="chip" id="pr_flat" onclick="setPreset('flat')">Сброс</button>
   </div>
-  <div class="scroll" id="eqBox" style="gap:9px;padding:4px 2px;"></div>
+  <div class="scroll" id="eqBox" style="gap:11px;padding:4px 2px;"></div>
 </div>
 
 <audio id="aud" preload="auto"></audio>
@@ -215,36 +223,39 @@
 <script>
 const aud = document.getElementById('aud'), pIcon = document.getElementById('pIcon');
 const seek = document.getElementById('seek'), vol = document.getElementById('vol'), toast = document.getElementById('toast');
-let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], shaper, tmr, spaceDry, spaceWet;
+let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], analyser, dataArr, tmr, spaceDry, spaceWet;
 
 const FREQS = Array(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000);
 const FLBLS = ['31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГц', '2 кГц', '4 кГц', '8 кГц', '16 кГц'];
 const PRESETS = {
-  studio: { b: Array(5, 4, 2, 0, -1, 0, 2, 3, 4, 5), warm: 0.35, space: 0.15 },
-  bass:   { b: Array(8, 7, 5, 2, -1, -1, 1, 2, 3, 3), warm: 0.45, space: 0.10 },
-  car:    { b: Array(9, 8, 5, 1, -2, 0, 2, 4, 5, 6), warm: 0.50, space: 0.12 },
-  rock:   { b: Array(5, 4, 2, -1, -2, 0, 3, 5, 5, 4), warm: 0.40, space: 0.20 },
-  metal:  { b: Array(6, 5, 3, -2, -3, -1, 3, 6, 6, 5), warm: 0.55, space: 0.15 },
-  rap:    { b: Array(8, 7, 4, 1, -1, 1, 2, 3, 4, 4), warm: 0.40, space: 0.18 },
-  club:   { b: Array(7, 6, 4, 1, -1, 0, 2, 4, 5, 5), warm: 0.35, space: 0.25 },
-  vocal:  { b: Array(-2, -1, 0, 2, 4, 5, 4, 3, 2, 1), warm: 0.20, space: 0.15 },
-  night:  { b: Array(3, 2, 1, 0, 0, 0, -1, -2, -3, -4), warm: 0.25, space: 0.10 },
-  flat:   { b: Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), warm: 0, space: 0 }
+  studio: { b: Array(3, 2, 1, 0, -1, 0, 2, 3, 4, 3), space: 0.10 },
+  bass:   { b: Array(6, 5, 3, 1, -1, 0, 1, 2, 2, 2), space: 0.08 },
+  car:    { b: Array(7, 6, 4, 0, -2, 0, 2, 3, 4, 4), space: 0.10 },
+  rock:   { b: Array(4, 3, 1, -1, -2, 0, 2, 4, 4, 3), space: 0.15 },
+  metal:  { b: Array(5, 4, 2, -2, -3, -1, 3, 5, 5, 4), space: 0.12 },
+  night:  { b: Array(2, 1, 0, 0, 0, 0, -1, -2, -3, -4), space: 0.05 },
+  club:   { b: Array(6, 5, 3, 0, -1, 0, 2, 3, 4, 4), space: 0.18 },
+  vocal:  { b: Array(-2, -1, 0, 2, 3, 4, 3, 2, 1, 0), space: 0.10 },
+  flat:   { b: Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), space: 0 }
 };
 
 const msg = (t) => {
   toast.textContent = t; toast.style.display = 'block';
-  clearTimeout(tmr); tmr = setTimeout(() => toast.style.display = 'none', 2800);
+  clearTimeout(tmr); tmr = setTimeout(() => toast.style.display = 'none', 2600);
 };
 const fmt = (s) => !isFinite(s) ? '0:00' : Math.floor(s / 60) + ':' + (Math.floor(s % 60) < 10 ? '0' : '') + Math.floor(s % 60);
 
-function makeTubeCurve(amount) {
-  const k = amount * 50, n = 44100, curve = new Float32Array(n);
-  for (let i = 0; i < n; ++i) {
-    const x = (i * 2) / n - 1;
-    curve[i] = k === 0 ? x : ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
+function spawnEmbers() {
+  const box = document.getElementById('embersBox');
+  let s = '';
+  for (let i = 0; i < 18; i++) {
+    const left = Math.round(6 + Math.random() * 88);
+    const dur = (2.1 + Math.random() * 1.9).toFixed(2);
+    const del = (Math.random() * 2.5).toFixed(2);
+    const sz = Math.round(3 + Math.random() * 3);
+    s += `<span style="left:${left}%;animation-duration:${dur}s;animation-delay:${del}s;width:${sz}px;height:${sz}px;"></span>`;
   }
-  return curve;
+  box.innerHTML = s;
 }
 
 function buildEQUI() {
@@ -252,10 +263,9 @@ function buildEQUI() {
   let h = '';
   FREQS.forEach((f, i) => {
     const v = PRESETS.studio.b[i];
-    h += `<div class="eq-row"><span class="eq-lbl">${FLBLS[i]}</span><input type="range" id="eq${i}" min="-12" max="15" step="0.5" value="${v}"><span class="eq-val" id="ev${i}">${v > 0 ? '+' + v : v}</span></div>`;
+    h += `<div class="eq-row"><span class="eq-lbl">${FLBLS[i]}</span><input type="range" id="eq${i}" min="-10" max="12" step="0.5" value="${v}"><span class="eq-val" id="ev${i}">${v > 0 ? '+' + v : v}</span></div>`;
   });
-  h += `<div style="border-top:1px solid rgba(255,123,0,0.35);margin-top:4px;padding-top:8px;" class="eq-row"><span class="eq-lbl" style="color:#ff9d42;">🔥 Лампа</span><input type="range" id="warm" min="0" max="1" step="0.05" value="0.35"><span class="eq-val" id="wv">35%</span></div>`;
-  h += `<div class="eq-row"><span class="eq-lbl" style="color:#ff9d42;">🎧 3D</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.15"><span class="eq-val" id="sv">15%</span></div>`;
+  h += `<div style="border-top:1px solid rgba(255,123,0,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff9d42;">3D Сцена</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.10"><span class="eq-val" id="sv">10%</span></div>`;
   box.innerHTML = h;
 
   FREQS.forEach((f, i) => {
@@ -266,35 +276,30 @@ function buildEQUI() {
       if (eqBands[i]) eqBands[i].gain.value = val;
     };
   });
-  document.getElementById('warm').oninput = (e) => {
-    initEQ();
-    const val = parseFloat(e.target.value);
-    document.getElementById('wv').textContent = Math.round(val * 100) + '%';
-    if (shaper) shaper.curve = makeTubeCurve(val);
-  };
   document.getElementById('space').oninput = (e) => {
     initEQ();
     const val = parseFloat(e.target.value);
     document.getElementById('sv').textContent = Math.round(val * 100) + '%';
-    if (spaceWet && spaceDry) { spaceWet.gain.value = val * 0.85; spaceDry.gain.value = 1 - val * 0.25; }
+    if (spaceWet && spaceDry) { spaceWet.gain.value = val * 0.65; spaceDry.gain.value = 1 - val * 0.15; }
   };
 }
 
 function setPreset(name) {
   initEQ();
   const p = PRESETS[name];
+  document.querySelectorAll('.presets .chip').forEach(c => c.classList.remove('act-p'));
+  const btn = document.getElementById('pr_' + name);
+  if (btn) btn.classList.add('act-p');
+
   p.b.forEach((val, i) => {
     document.getElementById('eq' + i).value = val;
     document.getElementById('ev' + i).textContent = (val > 0 ? '+' + val : val);
     if (eqBands[i]) eqBands[i].gain.value = val;
   });
-  document.getElementById('warm').value = p.warm;
-  document.getElementById('wv').textContent = Math.round(p.warm * 100) + '%';
-  if (shaper) shaper.curve = makeTubeCurve(p.warm);
   document.getElementById('space').value = p.space;
   document.getElementById('sv').textContent = Math.round(p.space * 100) + '%';
-  if (spaceWet && spaceDry) { spaceWet.gain.value = p.space * 0.85; spaceDry.gain.value = 1 - p.space * 0.25; }
-  msg('Пресет активирован');
+  if (spaceWet && spaceDry) { spaceWet.gain.value = p.space * 0.65; spaceDry.gain.value = 1 - p.space * 0.15; }
+  msg('Пресет включён');
 }
 
 function initEQ() {
@@ -306,41 +311,61 @@ function initEQ() {
       const b = ctx.createBiquadFilter();
       b.type = i === 0 ? 'lowshelf' : i === FREQS.length - 1 ? 'highshelf' : 'peaking';
       b.frequency.value = f;
-      b.Q.value = 1.2;
+      b.Q.value = 1.1;
       b.gain.value = PRESETS.studio.b[i];
       return b;
     });
-    shaper = ctx.createWaveShaper();
-    shaper.curve = makeTubeCurve(0.35);
-    shaper.oversample = '4x';
 
-    const dL = ctx.createDelay(1.0); dL.delayTime.value = 0.24;
-    const dR = ctx.createDelay(1.0); dR.delayTime.value = 0.37;
-    const fbL = ctx.createGain(); fbL.gain.value = 0.42;
-    const fbR = ctx.createGain(); fbR.gain.value = 0.42;
-    const damp = ctx.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 3200;
+    const dL = ctx.createDelay(1.0); dL.delayTime.value = 0.22;
+    const dR = ctx.createDelay(1.0); dR.delayTime.value = 0.34;
+    const fbL = ctx.createGain(); fbL.gain.value = 0.35;
+    const fbR = ctx.createGain(); fbR.gain.value = 0.35;
+    const damp = ctx.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 3000;
     const merger = ctx.createChannelMerger(2);
 
     dL.connect(fbL); fbL.connect(dR);
     dR.connect(fbR); fbR.connect(damp); damp.connect(dL);
     dL.connect(merger, 0, 0); dR.connect(merger, 0, 1);
 
-    spaceDry = ctx.createGain(); spaceDry.gain.value = 0.96;
-    spaceWet = ctx.createGain(); spaceWet.gain.value = 0.13;
+    spaceDry = ctx.createGain(); spaceDry.gain.value = 0.98;
+    spaceWet = ctx.createGain(); spaceWet.gain.value = 0.06;
 
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -6; comp.knee.value = 8; comp.ratio.value = 10;
-    comp.attack.value = 0.003; comp.release.value = 0.15;
+    comp.threshold.value = -4; comp.knee.value = 12; comp.ratio.value = 6;
+    comp.attack.value = 0.005; comp.release.value = 0.2;
+
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 64;
+    dataArr = new Uint8Array(analyser.frequencyBinCount);
 
     src.connect(eqBands[0]);
     for (let i = 0; i < eqBands.length - 1; i++) eqBands[i].connect(eqBands[i + 1]);
-    eqBands[eqBands.length - 1].connect(shaper);
+    const lastEQ = eqBands[eqBands.length - 1];
 
-    shaper.connect(spaceDry); spaceDry.connect(comp);
-    shaper.connect(dL); shaper.connect(dR);
+    lastEQ.connect(spaceDry); spaceDry.connect(comp);
+    lastEQ.connect(dL); lastEQ.connect(dR);
     merger.connect(spaceWet); spaceWet.connect(comp);
-    comp.connect(ctx.destination);
+    comp.connect(analyser);
+    analyser.connect(ctx.destination);
+    animateEyes();
   } catch (e) {}
+}
+
+function animateEyes() {
+  const eyesEl = document.getElementById('eyes');
+  function loop() {
+    if (analyser && !aud.paused) {
+      analyser.getByteFrequencyData(dataArr);
+      let sum = 0;
+      for (let i = 0; i < 6; i++) sum += dataArr[i];
+      const level = Math.min(1, Math.max(0.15, (sum / 6) / 210));
+      eyesEl.style.setProperty('--fire', level.toFixed(2));
+    } else {
+      eyesEl.style.setProperty('--fire', '0.15');
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
 }
 async function scan(silent = false) {
   const cap = window.Capacitor;
@@ -492,6 +517,7 @@ document.getElementById('fin').onchange = (e) => {
 };
 
 window.addEventListener('DOMContentLoaded', () => {
+  spawnEmbers();
   buildEQUI();
   setTimeout(() => scan(true), 600);
 });
