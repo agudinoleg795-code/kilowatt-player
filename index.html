@@ -20,19 +20,19 @@
 
   .skull-eyes {
     position: absolute; inset: 0; pointer-events: none; z-index: 1;
-    opacity: 0; transition: opacity 0.12s ease-out;
-    --fire: 0.25;
+    opacity: 0; transition: opacity 0.15s ease-out;
+    --fire: 0.2;
   }
   body.is-playing .skull-eyes { opacity: 1; }
   .eye {
-    position: absolute; top: 38.5%; width: 58px; height: 42px; border-radius: 50%;
-    transform: translate(-50%, -50%) scale(calc(0.85 + var(--fire) * 0.45));
-    background: radial-gradient(circle, rgba(255,245,190,calc(0.45 + var(--fire)*0.55)) 0%, rgba(255,110,0,calc(0.35 + var(--fire)*0.6)) 42%, rgba(255,40,0,0) 75%);
-    box-shadow: 0 0 calc(14px + var(--fire)*28px) rgba(255,105,0,calc(0.4 + var(--fire)*0.6)), 0 0 calc(28px + var(--fire)*45px) rgba(255,45,0,calc(0.25 + var(--fire)*0.65));
+    position: absolute; top: 44.5%; width: 46px; height: 32px; border-radius: 50%;
+    transform: translate(-50%, -50%) scale(calc(0.8 + var(--fire) * 0.45));
+    background: radial-gradient(circle, rgba(255,240,170,calc(0.35 + var(--fire)*0.65)) 0%, rgba(255,95,0,calc(0.25 + var(--fire)*0.65)) 45%, rgba(255,30,0,0) 76%);
+    box-shadow: 0 0 calc(10px + var(--fire)*24px) rgba(255,95,0,calc(0.3 + var(--fire)*0.65)), 0 0 calc(20px + var(--fire)*38px) rgba(255,40,0,calc(0.2 + var(--fire)*0.65));
     mix-blend-mode: screen;
   }
-  .eye.left { left: 36.5%; }
-  .eye.right { left: 64.5%; }
+  .eye.left { left: 35.5%; }
+  .eye.right { left: 65.5%; }
 
   .embers { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; opacity: 0; transition: opacity 0.4s ease; }
   body.is-playing .embers { opacity: 1; }
@@ -205,7 +205,7 @@
     <button class="chip" style="padding:6px 12px;" id="clsE">✕</button>
   </div>
   <div class="presets">
-    <button class="chip" id="pr_studio" onclick="setPreset('studio')">Студия</button>
+    <button class="chip act-p" id="pr_studio" onclick="setPreset('studio')">Студия</button>
     <button class="chip" id="pr_bass" onclick="setPreset('bass')">Саб-Бас</button>
     <button class="chip" id="pr_car" onclick="setPreset('car')">Автозвук</button>
     <button class="chip" id="pr_rock" onclick="setPreset('rock')">Рок</button>
@@ -223,7 +223,7 @@
 <script>
 const aud = document.getElementById('aud'), pIcon = document.getElementById('pIcon');
 const seek = document.getElementById('seek'), vol = document.getElementById('vol'), toast = document.getElementById('toast');
-let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], analyser, dataArr, tmr, spaceDry, spaceWet;
+let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], analyser, dataArr, tmr, spaceDelay, spaceGain;
 
 const FREQS = Array(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000);
 const FLBLS = ['31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГц', '2 кГц', '4 кГц', '8 кГц', '16 кГц'];
@@ -263,7 +263,7 @@ function buildEQUI() {
   let h = '';
   FREQS.forEach((f, i) => {
     const v = PRESETS.studio.b[i];
-    h += `<div class="eq-row"><span class="eq-lbl">${FLBLS[i]}</span><input type="range" id="eq${i}" min="-10" max="12" step="0.5" value="${v}"><span class="eq-val" id="ev${i}">${v > 0 ? '+' + v : v}</span></div>`;
+    h += `<div class="eq-row"><span class="eq-lbl">${FLBLS[i]}</span><input type="range" id="eq${i}" min="-10" max="10" step="0.5" value="${v}"><span class="eq-val" id="ev${i}">${v > 0 ? '+' + v : v}</span></div>`;
   });
   h += `<div style="border-top:1px solid rgba(255,123,0,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff9d42;">3D Сцена</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.10"><span class="eq-val" id="sv">10%</span></div>`;
   box.innerHTML = h;
@@ -280,7 +280,7 @@ function buildEQUI() {
     initEQ();
     const val = parseFloat(e.target.value);
     document.getElementById('sv').textContent = Math.round(val * 100) + '%';
-    if (spaceWet && spaceDry) { spaceWet.gain.value = val * 0.65; spaceDry.gain.value = 1 - val * 0.15; }
+    if (spaceGain) spaceGain.gain.value = val * 0.25;
   };
 }
 
@@ -298,7 +298,7 @@ function setPreset(name) {
   });
   document.getElementById('space').value = p.space;
   document.getElementById('sv').textContent = Math.round(p.space * 100) + '%';
-  if (spaceWet && spaceDry) { spaceWet.gain.value = p.space * 0.65; spaceDry.gain.value = 1 - p.space * 0.15; }
+  if (spaceGain) spaceGain.gain.value = p.space * 0.25;
   msg('Пресет включён');
 }
 
@@ -307,44 +307,42 @@ function initEQ() {
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
     const src = ctx.createMediaElementSource(aud);
+
+    const preGain = ctx.createGain();
+    preGain.gain.value = 0.65;
+
     eqBands = FREQS.map((f, i) => {
       const b = ctx.createBiquadFilter();
       b.type = i === 0 ? 'lowshelf' : i === FREQS.length - 1 ? 'highshelf' : 'peaking';
       b.frequency.value = f;
-      b.Q.value = 1.1;
+      b.Q.value = 1.0;
       b.gain.value = PRESETS.studio.b[i];
       return b;
     });
 
-    const dL = ctx.createDelay(1.0); dL.delayTime.value = 0.22;
-    const dR = ctx.createDelay(1.0); dR.delayTime.value = 0.34;
-    const fbL = ctx.createGain(); fbL.gain.value = 0.35;
-    const fbR = ctx.createGain(); fbR.gain.value = 0.35;
-    const damp = ctx.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 3000;
-    const merger = ctx.createChannelMerger(2);
-
-    dL.connect(fbL); fbL.connect(dR);
-    dR.connect(fbR); fbR.connect(damp); damp.connect(dL);
-    dL.connect(merger, 0, 0); dR.connect(merger, 0, 1);
-
-    spaceDry = ctx.createGain(); spaceDry.gain.value = 0.98;
-    spaceWet = ctx.createGain(); spaceWet.gain.value = 0.06;
+    spaceDelay = ctx.createDelay(0.1);
+    spaceDelay.delayTime.value = 0.025;
+    spaceGain = ctx.createGain();
+    spaceGain.gain.value = 0.025;
 
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -4; comp.knee.value = 12; comp.ratio.value = 6;
-    comp.attack.value = 0.005; comp.release.value = 0.2;
+    comp.threshold.value = -3; comp.knee.value = 15; comp.ratio.value = 4;
+    comp.attack.value = 0.01; comp.release.value = 0.25;
 
     analyser = ctx.createAnalyser();
     analyser.fftSize = 64;
     dataArr = new Uint8Array(analyser.frequencyBinCount);
 
-    src.connect(eqBands[0]);
+    src.connect(preGain);
+    preGain.connect(eqBands[0]);
     for (let i = 0; i < eqBands.length - 1; i++) eqBands[i].connect(eqBands[i + 1]);
     const lastEQ = eqBands[eqBands.length - 1];
 
-    lastEQ.connect(spaceDry); spaceDry.connect(comp);
-    lastEQ.connect(dL); lastEQ.connect(dR);
-    merger.connect(spaceWet); spaceWet.connect(comp);
+    lastEQ.connect(comp);
+    lastEQ.connect(spaceDelay);
+    spaceDelay.connect(spaceGain);
+    spaceGain.connect(comp);
+
     comp.connect(analyser);
     analyser.connect(ctx.destination);
     animateEyes();
@@ -358,7 +356,7 @@ function animateEyes() {
       analyser.getByteFrequencyData(dataArr);
       let sum = 0;
       for (let i = 0; i < 6; i++) sum += dataArr[i];
-      const level = Math.min(1, Math.max(0.15, (sum / 6) / 210));
+      const level = Math.min(1, Math.max(0.15, (sum / 6) / 180));
       eyesEl.style.setProperty('--fire', level.toFixed(2));
     } else {
       eyesEl.style.setProperty('--fire', '0.15');
