@@ -28,18 +28,37 @@ jobs:
         run: |
           mkdir -p www
           cp index.html *.png *.webp www/ 2>/dev/null || true
-          python3 -c '
+          echo "=== ДО СЖАТИЯ ==="
+          ls -lh www/
+          pip install pillow
+          python3 << 'EOF'
           import os
           from PIL import Image
+
           for f in os.listdir("www"):
-              if f.endswith(".png") and f != "icon.png":
-                  p = os.path.join("www", f)
+              p = os.path.join("www", f)
+              if f.lower().endswith((".png", ".webp")):
                   img = Image.open(p)
-                  if img.width > 1280:
-                      ratio = 1280 / img.width
-                      img = img.resize((1280, int(img.height * ratio)), Image.Resampling.LANCZOS)
-                  img.save(p, optimize=True)
-          ' || true
+                  max_size = 512 if f == "icon.png" else 1280
+                  if max(img.width, img.height) > max_size:
+                      ratio = max_size / max(img.width, img.height)
+                      img = img.resize((int(img.width * ratio), int(img.height * ratio)), Image.Resampling.LANCZOS)
+                  if f.lower().endswith(".png") and f != "icon.png":
+                      new_p = os.path.splitext(p)[0] + ".jpg"
+                      img.convert("RGB").save(new_p, "JPEG", quality=82, optimize=True)
+                      os.remove(p)
+                      with open("www/index.html", "r", encoding="utf-8") as hf:
+                          html = hf.read()
+                      html = html.replace(f, os.path.basename(new_p))
+                      with open("www/index.html", "w", encoding="utf-8") as hf:
+                          hf.write(html)
+                  else:
+                      img.save(p, optimize=True, quality=82)
+          EOF
+          if [ -f "www/icon.png" ]; then cp www/icon.png icon.png; fi
+          echo "=== ПОСЛЕ СЖАТИЯ ==="
+          ls -lh www/
+
 
       - name: Install Capacitor & Plugins
         run: |
