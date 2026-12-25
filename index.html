@@ -120,7 +120,7 @@
   }
   .presets { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
   .eq-row { display: flex; align-items: center; gap: 8px; }
-  .eq-lbl { width: 52px; font-size: 11px; font-weight: 700; color: #ffdfb8; }
+  .eq-lbl { width: 70px; white-space: nowrap; font-size: 11px; font-weight: 700; color: #ffdfb8; }
   .eq-val { width: 36px; font-size: 11px; font-weight: 700; color: #ff9d42; text-align: right; }
 
   .scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
@@ -212,14 +212,12 @@ const seek = document.getElementById('seek'), vol = document.getElementById('vol
 let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], shaper, tmr, spaceDry, spaceWet;
 
 const FREQS = Array(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000);
- 
 const FLBLS = ['31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГц', '2 кГц', '4 кГц', '8 кГц', '16 кГц'];
 const PRESETS = {
-  studio: { b: [5, 4, 2, 0, -1, 0, 2, 3, 4, 5], warm: 0.35, space: 0.15 },
-  bass:   { b: [8, 7, 5, 2, -1, -1, 1, 2, 3, 3], warm: 0.45, space: 0.10 },
-  rock:   { b: [5, 4, 2, -1, -2, 0, 3, 5, 5, 4], warm: 0.40, space: 0.20 },
+  studio: { b: Array(5, 4, 2, 0, -1, 0, 2, 3, 4, 5), warm: 0.35, space: 0.15 },
+  bass:   { b: Array(8, 7, 5, 2, -1, -1, 1, 2, 3, 3), warm: 0.45, space: 0.10 },
+  rock:   { b: Array(5, 4, 2, -1, -2, 0, 3, 5, 5, 4), warm: 0.40, space: 0.20 },
   flat:   { b: Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), warm: 0, space: 0 }
- 
 };
 
 const msg = (t) => {
@@ -336,47 +334,27 @@ async function scan(silent = false) {
   const cap = window.Capacitor;
   const fs = cap && cap.Plugins && cap.Plugins.Filesystem;
   if (!fs) {
-    if (!silent) { msg('Выберите аудиофайлы...'); document.getElementById('fin').click(); }
+    if (!silent) { msg('Выберите треки в проводнике'); document.getElementById('fin').click(); }
     return;
   }
-  try {
-    let perm = await fs.checkPermissions();
-    if (perm.publicStorage !== 'granted') perm = await fs.requestPermissions();
-  } catch (e) {}
-
-  if (!silent) msg('Сканирую память телефона...');
   const AUDIO_EXT = /\.(mp3|m4a|flac|wav|ogg|aac)$/i;
-  const SKIP_DIRS = new Set(['Android', 'DCIM', 'Pictures', 'Movies', 'Alarms', 'Notifications', 'Ringtones', '.thumbnails']);
   const found = [];
 
-  async function walkDir(dirPath, depth = 0) {
-    if (depth > 3) return;
+  for (const dir of ['Music', 'Download', 'Telegram']) {
     try {
-      const res = await fs.readdir({ path: dirPath, directory: 'EXTERNAL_STORAGE' });
+      const res = await fs.readdir({ path: dir, directory: 'EXTERNAL_STORAGE' });
       for (const item of (res.files || [])) {
         const name = typeof item === 'string' ? item : item.name;
-        if (!name || name.startsWith('.')) continue;
-        const fullPath = dirPath ? `${dirPath}/${name}` : name;
-        const isDir = typeof item === 'object' ? item.type === 'directory' : !name.includes('.');
-        if (isDir) {
-          if (!SKIP_DIRS.has(name)) await walkDir(fullPath, depth + 1);
-        } else if (AUDIO_EXT.test(name)) {
-          try {
-            const uriRes = await fs.getUri({ path: fullPath, directory: 'EXTERNAL_STORAGE' });
-            found.push({
-              title: name.replace(AUDIO_EXT, ''),
-              folder: dirPath || 'Память телефона',
-              url: cap.convertFileSrc(uriRes.uri)
-            });
-          } catch (e) {}
+        if (name && AUDIO_EXT.test(name)) {
+          const uriRes = await fs.getUri({ path: `${dir}/${name}`, directory: 'EXTERNAL_STORAGE' });
+          found.push({
+            title: name.replace(AUDIO_EXT, ''),
+            folder: dir,
+            url: cap.convertFileSrc(uriRes.uri)
+          });
         }
       }
     } catch (e) {}
-  }
-
-  for (const base of ['Music', 'Download', 'Telegram', 'Documents', '']) {
-    await walkDir(base, 0);
-    if (found.length > 0 && base !== '') break;
   }
 
   if (found.length) {
@@ -385,7 +363,7 @@ async function scan(silent = false) {
     load(0, false);
     msg(`Найдено треков: ${tracks.length}`);
   } else if (!silent) {
-    msg('Открываю проводник — выберите треки');
+    msg('Выберите треки (зажмите один -> Выбрать все)');
     document.getElementById('fin').click();
   }
 }
