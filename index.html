@@ -369,7 +369,8 @@ async function scan(silent = false) {
   const cap = window.Capacitor;
   if (window.AndroidScanner && cap) {
     try {
-      const raw = window.AndroidScanner.scanAllAudio();
+      const raw = window.AndroidScanner.scanAllAudio(!silent);
+     
       if (raw === 'NO_PERM') {
         if (!silent) msg('Нажмите Разрешить в окне Android');
         return;
