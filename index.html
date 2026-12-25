@@ -15,7 +15,7 @@
   }
   .vignette {
     position: absolute; inset: 0; pointer-events: none; z-index: 1;
-    background: linear-gradient(180deg, rgba(5,3,2,0.25) 0%, rgba(5,3,2,0.15) 45%, rgba(8,4,2,0.88) 72%, rgba(5,3,2,0.97) 100%);
+    background: linear-gradient(180deg, rgba(5,3,2,0.2) 0%, rgba(5,3,2,0.12) 48%, rgba(8,4,2,0.88) 72%, rgba(5,3,2,0.97) 100%);
     transition: opacity 0.6s ease;
   }
   body.is-playing .vignette { animation: bgHeat 2.4s ease-in-out infinite alternate; }
@@ -42,11 +42,11 @@
     85% { opacity: 0.8; }
     100% { transform: translateY(-78vh) translateX(-10px) scale(0.2); opacity: 0; }
   }
-  .ui { position: relative; z-index: 2; width: 100%; padding: 12px 20px 22px; display: flex; flex-direction: column; align-items: center; gap: 11px; }
+  .ui { position: relative; z-index: 2; width: 100%; padding: 10px 20px 22px; display: flex; flex-direction: column; align-items: center; gap: 11px; }
   .title {
     font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.4px;
     color: #ffe8cc; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    width: 100%; text-shadow: 0 0 10px rgba(255,106,0,0.6), 0 2px 6px #000;
+    width: 100%; min-height: 20px; text-shadow: 0 0 10px rgba(255,106,0,0.6), 0 2px 6px #000;
   }
   .meta { font-size: 12px; color: #ff9d42; text-align: center; text-shadow: 0 2px 5px #000; }
   .bar-row { width: 100%; display: flex; align-items: center; gap: 10px; }
@@ -104,7 +104,7 @@
   .panel {
     position: fixed; inset: 0; z-index: 20;
     background: linear-gradient(180deg, rgba(16,9,5,0.86) 0%, rgba(10,6,4,0.96) 100%), url('list.webp') center/cover no-repeat;
-    display: none; flex-direction: column; padding: 20px 14px;
+    display: none; flex-direction: column; padding: 18px 14px;
   }
   .panel.open { display: flex; }
   .p-head {
@@ -115,10 +115,10 @@
   .chip {
     background: radial-gradient(circle at 50% 30%, #361e11 0%, #180d07 100%);
     border: 1.5px solid #c96420; border-radius: 8px;
-    color: #ffdfb8; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    color: #ffdfb8; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
     box-shadow: 0 0 10px rgba(255,106,0,0.28);
   }
-  .presets { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .presets { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
   .eq-row { display: flex; align-items: center; gap: 8px; }
   .eq-lbl { width: 70px; white-space: nowrap; font-size: 11px; font-weight: 700; color: #ffdfb8; }
   .eq-val { width: 36px; font-size: 11px; font-weight: 700; color: #ff9d42; text-align: right; }
@@ -149,7 +149,7 @@
 <div id="toast" class="toast"></div>
 
 <div class="ui">
-  <div class="title" id="title">KILOWATT STUDIO</div>
+  <div class="title" id="title"></div>
   <div class="meta" id="meta">Нажмите ≡ → Найти или Файлы</div>
 
   <div class="bar-row">
@@ -198,10 +198,16 @@
   <div class="presets">
     <button class="chip" onclick="setPreset('studio')">🔥 Студия</button>
     <button class="chip" onclick="setPreset('bass')">💥 Саб-Бас</button>
+    <button class="chip" onclick="setPreset('car')">🚗 Автозвук</button>
     <button class="chip" onclick="setPreset('rock')">🎸 Рок</button>
+    <button class="chip" onclick="setPreset('metal')">🤘 Метал</button>
+    <button class="chip" onclick="setPreset('rap')">🎤 Рэп</button>
+    <button class="chip" onclick="setPreset('club')">🎛 Клуб</button>
+    <button class="chip" onclick="setPreset('vocal')">🎙 Вокал</button>
+    <button class="chip" onclick="setPreset('night')">🌙 Ночь</button>
     <button class="chip" onclick="setPreset('flat')">Сброс</button>
   </div>
-  <div class="scroll" id="eqBox" style="gap:10px;padding:4px 2px;"></div>
+  <div class="scroll" id="eqBox" style="gap:9px;padding:4px 2px;"></div>
 </div>
 
 <audio id="aud" preload="auto"></audio>
@@ -216,7 +222,13 @@ const FLBLS = ['31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГ
 const PRESETS = {
   studio: { b: Array(5, 4, 2, 0, -1, 0, 2, 3, 4, 5), warm: 0.35, space: 0.15 },
   bass:   { b: Array(8, 7, 5, 2, -1, -1, 1, 2, 3, 3), warm: 0.45, space: 0.10 },
+  car:    { b: Array(9, 8, 5, 1, -2, 0, 2, 4, 5, 6), warm: 0.50, space: 0.12 },
   rock:   { b: Array(5, 4, 2, -1, -2, 0, 3, 5, 5, 4), warm: 0.40, space: 0.20 },
+  metal:  { b: Array(6, 5, 3, -2, -3, -1, 3, 6, 6, 5), warm: 0.55, space: 0.15 },
+  rap:    { b: Array(8, 7, 4, 1, -1, 1, 2, 3, 4, 4), warm: 0.40, space: 0.18 },
+  club:   { b: Array(7, 6, 4, 1, -1, 0, 2, 4, 5, 5), warm: 0.35, space: 0.25 },
+  vocal:  { b: Array(-2, -1, 0, 2, 4, 5, 4, 3, 2, 1), warm: 0.20, space: 0.15 },
+  night:  { b: Array(3, 2, 1, 0, 0, 0, -1, -2, -3, -4), warm: 0.25, space: 0.10 },
   flat:   { b: Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), warm: 0, space: 0 }
 };
 
@@ -332,38 +344,29 @@ function initEQ() {
 }
 async function scan(silent = false) {
   const cap = window.Capacitor;
-  const fs = cap && cap.Plugins && cap.Plugins.Filesystem;
-  if (!fs) {
-    if (!silent) { msg('Выберите треки в проводнике'); document.getElementById('fin').click(); }
-    return;
-  }
-  const AUDIO_EXT = /\.(mp3|m4a|flac|wav|ogg|aac)$/i;
-  const found = [];
-
-  for (const dir of ['Music', 'Download', 'Telegram']) {
+  if (window.AndroidScanner && cap) {
     try {
-      const res = await fs.readdir({ path: dir, directory: 'EXTERNAL_STORAGE' });
-      for (const item of (res.files || [])) {
-        const name = typeof item === 'string' ? item : item.name;
-        if (name && AUDIO_EXT.test(name)) {
-          const uriRes = await fs.getUri({ path: `${dir}/${name}`, directory: 'EXTERNAL_STORAGE' });
-          found.push({
-            title: name.replace(AUDIO_EXT, ''),
-            folder: dir,
-            url: cap.convertFileSrc(uriRes.uri)
-          });
-        }
+      const raw = window.AndroidScanner.scanAllAudio();
+      if (raw === 'NO_PERM') {
+        if (!silent) msg('Нажмите Разрешить в окне Android');
+        return;
+      }
+      const list = JSON.parse(raw);
+      if (list && list.length) {
+        tracks = list.map(x => ({
+          title: x.title,
+          folder: x.folder,
+          url: cap.convertFileSrc('file://' + x.path)
+        }));
+        load(0, false);
+        msg(`Найдено треков: ${tracks.length}`);
+        return;
       }
     } catch (e) {}
   }
 
-  if (found.length) {
-    found.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
-    tracks = found;
-    load(0, false);
-    msg(`Найдено треков: ${tracks.length}`);
-  } else if (!silent) {
-    msg('Выберите треки (зажмите один -> Выбрать все)');
+  if (!silent) {
+    msg('Выберите треки в проводнике');
     document.getElementById('fin').click();
   }
 }
@@ -490,7 +493,7 @@ document.getElementById('fin').onchange = (e) => {
 
 window.addEventListener('DOMContentLoaded', () => {
   buildEQUI();
-  setTimeout(() => scan(true), 500);
+  setTimeout(() => scan(true), 600);
 });
 </script>
 </body>
