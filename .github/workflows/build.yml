@@ -66,6 +66,7 @@ jobs:
         run: |
           python3 << 'EOF'
           import os, shutil
+          from PIL import Image
 
           manifest_path = 'android/app/src/main/AndroidManifest.xml'
           with open(manifest_path, 'r', encoding='utf-8') as f:
@@ -99,11 +100,20 @@ jobs:
               f.write(gradle)
 
           if os.path.exists('icon.png'):
+              src_icon = Image.open('icon.png').convert("RGBA")
+              canvas = Image.new("RGBA", (512, 512), (10, 6, 4, 255))
+              fitted = src_icon.resize((340, 340), Image.Resampling.LANCZOS)
+              canvas.paste(fitted, (86, 86), fitted)
+              canvas.save('icon_padded.png', "PNG")
+
               res_dir = 'android/app/src/main/res'
               for root, dirs, files in os.walk(res_dir):
                   for file in files:
                       if file.startswith('ic_launcher') and file.endswith('.png'):
-                          shutil.copy('icon.png', os.path.join(root, file))
+                          if 'foreground' in file:
+                              shutil.copy('icon_padded.png', os.path.join(root, file))
+                          else:
+                              shutil.copy('icon.png', os.path.join(root, file))
           EOF
 
       - name: Add Native MediaStore Scanner
@@ -142,14 +152,22 @@ jobs:
                               return "NO_PERM";
                           }
                           Uri uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
-                          String[] proj = { MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.BUCKET_DISPLAY_NAME };
-                          try (Cursor c = getContentResolver().query(uri, proj, MediaStore.Audio.Media.IS_MUSIC + "!= 0", null, MediaStore.Audio.Media.TITLE + " ASC")) {
+                          String[] proj = { MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.BUCKET_DISPLAY_NAME, MediaStore.Audio.Media.DISPLAY_NAME };
+                          String sel = MediaStore.Audio.Media.DATA + " LIKE '%.mp3' OR " +
+                                       MediaStore.Audio.Media.DATA + " LIKE '%.flac' OR " +
+                                       MediaStore.Audio.Media.DATA + " LIKE '%.wav' OR " +
+                                       MediaStore.Audio.Media.DATA + " LIKE '%.m4a' OR " +
+                                       MediaStore.Audio.Media.DATA + " LIKE '%.ogg' OR " +
+                                       MediaStore.Audio.Media.DATA + " LIKE '%.aac'";
+                          try (Cursor c = getContentResolver().query(uri, proj, sel, null, MediaStore.Audio.Media.DISPLAY_NAME + " ASC")) {
                               if (c != null) {
                                   while (c.moveToNext()) {
                                       String data = c.getString(1);
                                       if (data == null) continue;
+                                      String disp = c.getString(3);
+                                      String title = (disp != null && !disp.isEmpty()) ? disp.replaceAll("\\\\.[^.]+$", "") : c.getString(0);
                                       JSONObject o = new JSONObject();
-                                      o.put("title", c.getString(0));
+                                      o.put("title", title);
                                       o.put("path", data);
                                       o.put("folder", c.getString(2) != null ? c.getString(2) : "Музыка");
                                       arr.put(o);
