@@ -207,7 +207,7 @@
 const APP_ARTIST = 'День Напрокат';
 const aud = document.getElementById('aud'), pIcon = document.getElementById('pIcon');
 const seek = document.getElementById('seek'), vol = document.getElementById('vol'), toast = document.getElementById('toast');
-let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], tmr, revWet, revDry;
+let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], tmr, wetL, wetR, dryGain;
 
 const FREQS = Array(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000);
 const FLBLS = ['31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГц', '2 кГц', '4 кГц', '8 кГц', '16 кГц'];
@@ -242,19 +242,6 @@ function spawnEmbers() {
   box.innerHTML = s;
 }
 
-function createHallImpulse(audioCtx, duration = 1.6, decay = 2.8) {
-  const rate = audioCtx.sampleRate;
-  const len = Math.floor(rate * duration);
-  const impulse = audioCtx.createBuffer(2, len, rate);
-  for (let ch = 0; ch < 2; ch++) {
-    const data = impulse.getChannelData(ch);
-    for (let i = 0; i < len; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-    }
-  }
-  return impulse;
-}
-
 function buildEQUI() {
   const box = document.getElementById('eqBox');
   let h = '';
@@ -281,9 +268,10 @@ function buildEQUI() {
 
 function applySpace(val) {
   document.getElementById('sv').textContent = Math.round(val * 100) + '%';
-  if (revWet && revDry) {
-    revWet.gain.value = val * 0.75;
-    revDry.gain.value = 1 - val * 0.25;
+  if (wetL && wetR && dryGain) {
+    wetL.gain.value = val * 0.45;
+    wetR.gain.value = val * 0.45;
+    dryGain.gain.value = 1 - val * 0.2;
   }
 }
 
@@ -311,7 +299,7 @@ function initEQ() {
     const src = ctx.createMediaElementSource(aud);
 
     const preGain = ctx.createGain();
-    preGain.gain.value = 0.65;
+    preGain.gain.value = 0.72;
 
     eqBands = FREQS.map((f, i) => {
       const b = ctx.createBiquadFilter();
@@ -322,17 +310,14 @@ function initEQ() {
       return b;
     });
 
-    const convolver = ctx.createConvolver();
-    convolver.buffer = createHallImpulse(ctx, 1.6, 2.8);
+    const delL = ctx.createDelay(0.2); delL.delayTime.value = 0.032;
+    const delR = ctx.createDelay(0.2); delR.delayTime.value = 0.048;
+    const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 4200;
+    const merger = ctx.createChannelMerger(2);
 
-    const revFilter = ctx.createBiquadFilter();
-    revFilter.type = 'lowpass';
-    revFilter.frequency.value = 4500;
-
-    revDry = ctx.createGain();
-    revDry.gain.value = 0.94;
-    revWet = ctx.createGain();
-    revWet.gain.value = 0.18;
+    dryGain = ctx.createGain(); dryGain.gain.value = 0.95;
+    wetL = ctx.createGain(); wetL.gain.value = 0.11;
+    wetR = ctx.createGain(); wetR.gain.value = 0.11;
 
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -3; comp.knee.value = 15; comp.ratio.value = 4;
@@ -343,17 +328,32 @@ function initEQ() {
     for (let i = 0; i < eqBands.length - 1; i++) eqBands[i].connect(eqBands[i + 1]);
     const lastEQ = eqBands[eqBands.length - 1];
 
-    lastEQ.connect(revDry);
-    revDry.connect(comp);
+    lastEQ.connect(dryGain);
+    dryGain.connect(comp);
 
-    lastEQ.connect(convolver);
-    convolver.connect(revFilter);
-    revFilter.connect(revWet);
-    revWet.connect(comp);
+    lastEQ.connect(tone);
+    tone.connect(delL); delL.connect(wetL); wetL.connect(merger, 0, 0);
+    tone.connect(delR); delR.connect(wetR); wetR.connect(merger, 0, 1);
+    merger.connect(comp);
 
     comp.connect(ctx.destination);
   } catch (e) {}
 }
+function parseTrackMeta(rawTitle, rawFolder) {
+  const genericFolders = /^(Telegram|Download|Downloads|Music|Audio|Documents|Музыка|Неизвестен)$/i;
+  if (rawTitle && rawTitle.includes(' - ')) {
+    const parts = rawTitle.split(' - ');
+    return {
+      artist: parts[0].trim(),
+      title: parts.slice(1).join(' - ').trim()
+    };
+  }
+  return {
+    artist: genericFolders.test(rawFolder) ? APP_ARTIST : rawFolder,
+    title: rawTitle || 'Без названия'
+  };
+}
+
 async function scan(silent = false) {
   const cap = window.Capacitor;
   if (window.AndroidScanner && cap) {
@@ -365,11 +365,14 @@ async function scan(silent = false) {
       }
       const list = JSON.parse(raw);
       if (list && list.length) {
-        tracks = list.map(x => ({
-          title: x.title,
-          folder: x.folder,
-          url: cap.convertFileSrc('file://' + x.path)
-        }));
+        tracks = list.map(x => {
+          const parsed = parseTrackMeta(x.title, x.folder);
+          return {
+            title: parsed.title,
+            folder: parsed.artist,
+            url: cap.convertFileSrc('file://' + x.path)
+          };
+        });
         load(0, false);
         msg(`Найдено треков: ${tracks.length}`);
         return;
@@ -496,7 +499,10 @@ document.getElementById('pick').onclick = () => document.getElementById('fin').c
 document.getElementById('fin').onchange = (e) => {
   const f = Array.from(e.target.files);
   if (f.length) {
-    tracks = f.map(x => ({ title: x.name.replace(/\.[^/.]+$/, ''), folder: APP_ARTIST, url: URL.createObjectURL(x) }));
+    tracks = f.map(x => {
+      const parsed = parseTrackMeta(x.name.replace(/\.[^/.]+$/, ''), APP_ARTIST);
+      return { title: parsed.title, folder: parsed.artist, url: URL.createObjectURL(x) };
+    });
     render();
     load(0, true);
     document.getElementById('pPanel').classList.remove('open');
