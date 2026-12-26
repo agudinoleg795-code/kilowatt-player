@@ -231,19 +231,19 @@
 const APP_ARTIST = 'День Напрокат';
 const aud = document.getElementById('aud'), pIcon = document.getElementById('pIcon');
 const seek = document.getElementById('seek'), vol = document.getElementById('vol'), toast = document.getElementById('toast');
-let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], analyser, dataArr, tmr, ambGain, dryGain;
+let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], analyser, dataArr, tmr, wetL, wetR, dryGain;
 
 const FREQS = Array(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000);
 const FLBLS = ['31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГц', '2 кГц', '4 кГц', '8 кГц', '16 кГц'];
 const PRESETS = {
-  studio:  { b: Array(3, 2, 1, 0, -1, 0, 2, 3, 4, 3), space: 0.30 },
-  rock:    { b: Array(4, 3, 1, -1, -2, 0, 2, 4, 4, 3), space: 0.45 },
-  pop:     { b: Array(-1, 2, 3, 2, 0, -1, 1, 3, 4, 3), space: 0.40 },
-  metal:   { b: Array(5, 4, 2, -2, -3, -1, 3, 5, 5, 4), space: 0.40 },
-  bass:    { b: Array(6, 5, 3, 1, -1, 0, 1, 2, 2, 2), space: 0.20 },
-  club:    { b: Array(6, 5, 3, 0, -1, 0, 2, 3, 4, 4), space: 0.60 },
-  vocal:   { b: Array(-2, -1, 0, 2, 3, 4, 3, 2, 1, 0), space: 0.25 },
-  classic: { b: Array(2, 1, 0, 1, 0, 0, 1, 2, 3, 4), space: 0.55 },
+  studio:  { b: Array(3, 2, 1, 0, -1, 0, 2, 3, 4, 3), space: 0.35 },
+  rock:    { b: Array(4, 3, 1, -1, -2, 0, 2, 4, 4, 3), space: 0.50 },
+  pop:     { b: Array(-1, 2, 3, 2, 0, -1, 1, 3, 4, 3), space: 0.45 },
+  metal:   { b: Array(5, 4, 2, -2, -3, -1, 3, 5, 5, 4), space: 0.45 },
+  bass:    { b: Array(6, 5, 3, 1, -1, 0, 1, 2, 2, 2), space: 0.25 },
+  club:    { b: Array(6, 5, 3, 0, -1, 0, 2, 3, 4, 4), space: 0.65 },
+  vocal:   { b: Array(-2, -1, 0, 2, 3, 4, 3, 2, 1, 0), space: 0.30 },
+  classic: { b: Array(2, 1, 0, 1, 0, 0, 1, 2, 3, 4), space: 0.60 },
   flat:    { b: Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), space: 0 }
 };
 
@@ -252,6 +252,17 @@ const msg = (t) => {
   clearTimeout(tmr); tmr = setTimeout(() => toast.style.display = 'none', 2600);
 };
 const fmt = (s) => !isFinite(s) ? '0:00' : Math.floor(s / 60) + ':' + (Math.floor(s % 60) < 10 ? '0' : '') + Math.floor(s % 60);
+
+function checkBg() {
+  const probe = new Image();
+  probe.onerror = () => {
+    const p2 = new Image();
+    p2.onload = () => { document.body.style.backgroundImage = "url('bg2.jpg')"; };
+    p2.onerror = () => { document.body.style.backgroundImage = "url('bg2.png')"; };
+    p2.src = 'bg2.jpg';
+  };
+  probe.src = 'bg2.webp';
+}
 
 function spawnEmbers() {
   const box = document.getElementById('embersBox');
@@ -273,7 +284,7 @@ function buildEQUI() {
     const v = PRESETS.studio.b[i];
     h += `<div class="eq-row"><span class="eq-lbl">${FLBLS[i]}</span><input type="range" id="eq${i}" min="-8" max="8" step="0.5" value="${v}"><span class="eq-val" id="ev${i}">${v > 0 ? '+' + v : v}</span></div>`;
   });
-  h += `<div style="border-top:1px solid rgba(217,35,20,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff5445;">Пространство</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.30"><span class="eq-val" id="sv">30%</span></div>`;
+  h += `<div style="border-top:1px solid rgba(217,35,20,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff5445;">Пространство</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.35"><span class="eq-val" id="sv">35%</span></div>`;
   box.innerHTML = h;
 
   FREQS.forEach((f, i) => {
@@ -292,9 +303,10 @@ function buildEQUI() {
 
 function applySpace(val) {
   document.getElementById('sv').textContent = Math.round(val * 100) + '%';
-  if (ambGain && dryGain && ctx) {
-    ambGain.gain.setTargetAtTime(val * 0.22, ctx.currentTime, 0.03);
-    dryGain.gain.setTargetAtTime(1 - val * 0.12, ctx.currentTime, 0.03);
+  if (wetL && wetR && dryGain && ctx) {
+    wetL.gain.setTargetAtTime(val * 0.72, ctx.currentTime, 0.04);
+    wetR.gain.setTargetAtTime(val * 0.72, ctx.currentTime, 0.04);
+    dryGain.gain.setTargetAtTime(1 - val * 0.25, ctx.currentTime, 0.04);
   }
 }
 
@@ -322,7 +334,7 @@ function initEQ() {
     const src = ctx.createMediaElementSource(aud);
 
     const preGain = ctx.createGain();
-    preGain.gain.value = 0.48;
+    preGain.gain.value = 0.52;
 
     eqBands = FREQS.map((f, i) => {
       const b = ctx.createBiquadFilter();
@@ -333,17 +345,23 @@ function initEQ() {
       return b;
     });
 
-    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 280;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
-    const d1 = ctx.createDelay(0.1); d1.delayTime.value = 0.016;
-    const d2 = ctx.createDelay(0.1); d2.delayTime.value = 0.024;
+    const splitter = ctx.createChannelSplitter(2);
     const merger = ctx.createChannelMerger(2);
 
-    dryGain = ctx.createGain(); dryGain.gain.value = 0.96;
-    ambGain = ctx.createGain(); ambGain.gain.value = 0.06;
+    const hpL = ctx.createBiquadFilter(); hpL.type = 'highpass'; hpL.frequency.value = 180;
+    const hpR = ctx.createBiquadFilter(); hpR.type = 'highpass'; hpR.frequency.value = 180;
+    const lpL = ctx.createBiquadFilter(); lpL.type = 'lowpass'; lpL.frequency.value = 7500;
+    const lpR = ctx.createBiquadFilter(); lpR.type = 'lowpass'; lpR.frequency.value = 7500;
+
+    const dL = ctx.createDelay(0.2); dL.delayTime.value = 0.028;
+    const dR = ctx.createDelay(0.2); dR.delayTime.value = 0.046;
+
+    dryGain = ctx.createGain(); dryGain.gain.value = 0.91;
+    wetL = ctx.createGain(); wetL.gain.value = 0.25;
+    wetR = ctx.createGain(); wetR.gain.value = 0.25;
 
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -6; comp.knee.value = 20; comp.ratio.value = 6;
+    comp.threshold.value = -5; comp.knee.value = 18; comp.ratio.value = 5;
     comp.attack.value = 0.01; comp.release.value = 0.25;
 
     analyser = ctx.createAnalyser();
@@ -358,12 +376,13 @@ function initEQ() {
     lastEQ.connect(dryGain);
     dryGain.connect(comp);
 
-    lastEQ.connect(hp);
-    hp.connect(lp);
-    lp.connect(d1); d1.connect(merger, 0, 0);
-    lp.connect(d2); d2.connect(merger, 0, 1);
-    merger.connect(ambGain);
-    ambGain.connect(comp);
+    lastEQ.connect(splitter);
+    splitter.connect(hpL, 0); hpL.connect(lpL); lpL.connect(dL); dL.connect(wetL);
+    splitter.connect(hpR, 1); hpR.connect(lpR); lpR.connect(dR); dR.connect(wetR);
+
+    wetL.connect(merger, 0, 1);
+    wetR.connect(merger, 0, 0);
+    merger.connect(comp);
 
     comp.connect(analyser);
     analyser.connect(ctx.destination);
@@ -567,6 +586,7 @@ document.getElementById('fin').onchange = (e) => {
 };
 
 window.addEventListener('DOMContentLoaded', () => {
+  checkBg();
   spawnEmbers();
   buildEQUI();
   drawWave();
