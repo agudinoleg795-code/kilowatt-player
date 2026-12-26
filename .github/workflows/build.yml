@@ -27,7 +27,8 @@ jobs:
       - name: Prepare and optimize web assets
         run: |
           mkdir -p www
-          cp index.html *.png *.webp www/ 2>/dev/null || true
+          cp index.html *.png *.webp *.jpg www/ 2>/dev/null || true
+          
           pip install pillow
           python3 << 'EOF'
           import os
