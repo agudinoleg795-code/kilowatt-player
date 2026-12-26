@@ -3,134 +3,151 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Custom Studio Player</title>
+<title>День Напрокат</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
   body {
     width: 100vw; height: 100vh; overflow: hidden;
-    background: #0b0606 url('bg2.webp') center/cover no-repeat;
-    font-family: sans-serif; color: #ffece8;
+    background: #080505 url('bg2.webp') center/cover no-repeat;
+    font-family: sans-serif; color: #f5e6e4;
     display: flex; flex-direction: column; justify-content: flex-end;
     position: relative;
   }
   .vignette {
     position: absolute; inset: 0; pointer-events: none; z-index: 1;
-    background: linear-gradient(180deg, rgba(5,3,3,0.12) 0%, rgba(5,3,3,0.08) 52%, rgba(8,3,3,0.88) 74%, rgba(5,2,2,0.97) 100%);
+    background: linear-gradient(180deg, rgba(6,3,3,0.1) 0%, rgba(6,3,3,0.05) 45%, rgba(8,4,4,0.86) 66%, rgba(5,2,2,0.97) 100%);
   }
 
   .embers { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; opacity: 0; transition: opacity 0.4s ease; }
   body.is-playing .embers { opacity: 1; }
   .embers span {
-    position: absolute; bottom: -14px; width: 4px; height: 4px; border-radius: 50%;
-    background: radial-gradient(circle, #ffd6c9 0%, #ff3b1f 60%, transparent 100%);
-    box-shadow: 0 0 8px #ff2a00, 0 0 15px #ff1100;
-    animation: emberRise 3s linear infinite;
+    position: absolute; bottom: -14px; width: 3px; height: 3px; border-radius: 50%;
+    background: radial-gradient(circle, #ffccd5 0%, #e62215 65%, transparent 100%);
+    box-shadow: 0 0 8px #d91c0f, 0 0 14px #9e0b00;
+    animation: emberRise 3.2s linear infinite;
   }
   @keyframes emberRise {
     0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
-    12% { opacity: 1; }
-    50% { transform: translateY(-42vh) translateX(14px) scale(0.85); }
-    85% { opacity: 0.85; }
-    100% { transform: translateY(-88vh) translateX(-12px) scale(0.2); opacity: 0; }
+    12% { opacity: 0.9; }
+    50% { transform: translateY(-44vh) translateX(12px) scale(0.8); }
+    85% { opacity: 0.75; }
+    100% { transform: translateY(-88vh) translateX(-10px) scale(0.2); opacity: 0; }
   }
-  .ui { position: relative; z-index: 2; width: 100%; padding: 10px 20px 22px; display: flex; flex-direction: column; align-items: center; gap: 11px; }
+  .ui { position: relative; z-index: 2; width: 100%; padding: 8px 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .wave-wrap { width: 100%; height: 52px; display: flex; align-items: center; justify-content: center; margin-bottom: -2px; }
+  #wave { width: 100%; height: 52px; display: block; }
+
   .title {
-    font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px;
-    color: #fff0ec; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    width: 100%; min-height: 20px; text-shadow: 0 0 10px rgba(255,45,20,0.75), 0 2px 6px #000;
+    font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.4px;
+    color: #fff2f0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    width: 100%; min-height: 19px; text-shadow: 0 0 10px rgba(220,30,20,0.8), 0 2px 5px #000;
   }
-  .meta { font-size: 12px; color: #ff7b59; text-align: center; text-shadow: 0 2px 5px #000; }
+  .meta { font-size: 11px; font-weight: 700; color: #e05245; text-align: center; text-shadow: 0 2px 5px #000; letter-spacing: 0.5px; }
+
   .bar-row { width: 100%; display: flex; align-items: center; gap: 10px; }
-  .t-lbl { font-size: 12px; font-weight: 700; color: #d8b2aa; min-width: 38px; text-align: center; text-shadow: 0 1px 3px #000; }
+  .t-lbl { font-size: 12px; font-weight: 700; color: #d4b8b4; min-width: 38px; text-align: center; text-shadow: 0 1px 3px #000; }
+  .t-lbl.red { color: #e63929; min-width: 72px; text-align: right; }
 
   input[type="range"] {
-    -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 4px;
-    background: linear-gradient(90deg, rgba(255,45,20,0.65), rgba(40,14,12,0.92));
-    border: 1px solid #6e241b; outline: none;
-    box-shadow: inset 0 1px 3px #000, 0 0 6px rgba(255,45,20,0.25);
+    -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 3px;
+    background: linear-gradient(90deg, #d92314, #2b1412);
+    border: 1px solid #591d18; outline: none;
+    box-shadow: inset 0 1px 3px #000, 0 0 6px rgba(217,35,20,0.3);
   }
   input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none; appearance: none; width: 17px; height: 17px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #fff 10%, #ff3b1f 55%, #8f1100 100%);
-    border: 2px solid #ffb5a6;
-    box-shadow: 0 0 10px #ff2e12, 0 0 16px rgba(255,30,0,0.85);
+    -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ff8a7a 10%, #d92314 55%, #5c0a04 100%);
+    border: 2px solid #e64537;
+    box-shadow: 0 0 10px #d92314, 0 0 18px rgba(217,35,20,0.85);
     cursor: pointer;
   }
 
-  .ctrls { display: flex; align-items: center; justify-content: center; gap: 22px; }
+  .deck {
+    width: 100%; margin-top: 4px; padding: 14px 14px 12px;
+    border-radius: 18px;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(217,35,20,0.22) 0%, transparent 45%),
+      radial-gradient(circle at 88% 82%, rgba(217,35,20,0.24) 0%, transparent 48%),
+      linear-gradient(180deg, rgba(28,18,18,0.88) 0%, rgba(14,9,9,0.95) 100%);
+    border: 1.5px solid rgba(185, 42, 30, 0.55);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.9), inset 0 0 20px rgba(0,0,0,0.85), 0 0 16px rgba(200,30,20,0.2);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .ctrls { display: flex; align-items: center; justify-content: center; gap: 24px; }
   .m-btn {
     border-radius: 50%;
-    background: radial-gradient(circle at 30% 25%, #2e1816 0%, #140908 75%, #0a0404 100%);
-    border: 2.5px solid #c93420; color: #ffd4cc;
+    background: radial-gradient(circle at 35% 30%, #2b2222 0%, #140e0e 75%, #090606 100%);
+    border: 2px solid #8a261d; color: #d9291a;
     display: flex; align-items: center; justify-content: center; cursor: pointer;
-    box-shadow: 0 5px 15px #000, inset 0 0 10px rgba(255,45,20,0.35), 0 0 12px rgba(255,40,20,0.45);
-    transition: transform 0.1s, box-shadow 0.3s;
+    box-shadow: 0 6px 14px #000, inset 0 1px 2px rgba(255,255,255,0.12), inset 0 -3px 8px rgba(0,0,0,0.9), 0 0 12px rgba(217,35,20,0.3);
+    transition: transform 0.1s, box-shadow 0.25s;
   }
   .m-btn:active { transform: scale(0.93); }
   .skip { width: 58px; height: 58px; }
   .play {
-    width: 80px; height: 80px; border-width: 3px; border-color: #ff3b1f;
-    box-shadow: 0 6px 20px #000, inset 0 0 14px rgba(255,45,20,0.5), 0 0 18px rgba(255,40,20,0.6);
+    width: 82px; height: 82px; border-width: 3.5px; border-color: #d92314;
+    box-shadow: 0 6px 20px #000, inset 0 0 16px rgba(217,35,20,0.45), 0 0 20px rgba(217,35,20,0.65);
   }
-  body.is-playing .play { border-color: #ff735c; animation: fireRing 1.3s ease-in-out infinite alternate; }
-  @keyframes fireRing {
-    0% { transform: scale(1); box-shadow: 0 6px 20px #000, inset 0 0 14px rgba(255,50,20,0.6), 0 0 18px #ff2a00, 0 0 32px rgba(255,20,0,0.6); }
-    100% { transform: scale(1.04); box-shadow: 0 6px 24px #000, inset 0 0 22px rgba(255,80,40,0.85), 0 0 26px #ff4d2e, 0 0 46px rgba(255,30,0,0.95); }
+  body.is-playing .play { border-color: #ff3b2b; animation: grungePulse 1.4s ease-in-out infinite alternate; }
+  @keyframes grungePulse {
+    0% { transform: scale(1); box-shadow: 0 6px 20px #000, inset 0 0 16px rgba(217,35,20,0.55), 0 0 18px #d92314, 0 0 30px rgba(217,35,20,0.5); }
+    100% { transform: scale(1.03); box-shadow: 0 6px 24px #000, inset 0 0 22px rgba(255,55,40,0.8), 0 0 26px #ff3322, 0 0 44px rgba(217,35,20,0.85); }
   }
-  .sub { width: 100%; display: flex; justify-content: space-around; padding: 2px 0; }
+
+  .sub { width: 100%; display: flex; justify-content: space-between; padding: 0 4px; }
   .i-btn {
-    background: radial-gradient(circle at 50% 30%, #261311 0%, #0e0706 100%);
-    border: 1.5px solid #962b1d; border-radius: 12px;
-    color: #cf8a7c; width: 46px; height: 46px;
+    background: radial-gradient(circle at 50% 25%, #261c1c 0%, #110b0b 100%);
+    border: 1.5px solid #6e221b; border-radius: 14px;
+    color: #c93224; width: 56px; height: 48px;
     display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.7), inset 0 0 8px rgba(255,45,20,0.2);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.8), inset 0 1px 1px rgba(255,255,255,0.08), inset 0 0 10px rgba(217,35,20,0.18);
   }
-  .i-btn.on { color: #ffd4cc; border-color: #ff3b1f; box-shadow: 0 0 14px rgba(255,45,20,0.7), inset 0 0 10px rgba(255,45,20,0.35); }
+  .i-btn.on { color: #ff4736; border-color: #e63020; box-shadow: 0 0 14px rgba(217,35,20,0.65), inset 0 0 12px rgba(217,35,20,0.35); }
   .badge {
-    position: absolute; top: 3px; right: 3px; font-size: 9px; font-weight: 800;
-    background: #ff3b1f; color: #fff; border-radius: 50%; width: 14px; height: 14px;
+    position: absolute; top: 3px; right: 4px; font-size: 9px; font-weight: 800;
+    background: #d92314; color: #fff; border-radius: 50%; width: 14px; height: 14px;
     display: flex; align-items: center; justify-content: center;
   }
 
   .panel {
     position: fixed; inset: 0; z-index: 20;
-    background: linear-gradient(180deg, rgba(16,7,7,0.85) 0%, rgba(10,4,4,0.96) 100%), url('list.webp') center/cover no-repeat;
+    background: linear-gradient(180deg, rgba(14,7,7,0.88) 0%, rgba(8,4,4,0.97) 100%), url('list.webp') center/cover no-repeat;
     display: none; flex-direction: column; padding: 18px 14px;
   }
   .panel.open { display: flex; }
   .p-head {
     display: flex; justify-content: space-between; align-items: center;
-    padding-bottom: 10px; border-bottom: 1px solid rgba(255,50,25,0.45); margin-bottom: 12px;
-    text-shadow: 0 0 10px rgba(255,45,20,0.55);
+    padding-bottom: 10px; border-bottom: 1px solid rgba(217,35,20,0.45); margin-bottom: 12px;
+    text-shadow: 0 0 10px rgba(217,35,20,0.55);
   }
   .chip {
-    background: radial-gradient(circle at 50% 30%, #301513 0%, #160908 100%);
-    border: 1.5px solid #c93420; border-radius: 18px;
-    color: #ffd4cc; padding: 8px 6px; font-size: 13px; font-weight: 700; cursor: pointer;
-    box-shadow: 0 0 10px rgba(255,45,20,0.25); text-align: center;
+    background: radial-gradient(circle at 50% 30%, #2b1817 0%, #140909 100%);
+    border: 1.5px solid #a8281d; border-radius: 16px;
+    color: #f5d6d3; padding: 8px 6px; font-size: 13px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 0 10px rgba(217,35,20,0.22); text-align: center;
   }
-  .chip.act-p { border-color: #ff593d; background: rgba(255, 45, 20, 0.3); color: #fff; }
+  .chip.act-p { border-color: #ff3b2b; background: rgba(217, 35, 20, 0.32); color: #fff; box-shadow: 0 0 14px rgba(217,35,20,0.5); }
   .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
   .eq-row { display: flex; align-items: center; gap: 8px; }
-  .eq-lbl { width: 66px; white-space: nowrap; font-size: 12px; font-weight: 700; color: #ffd4cc; }
-  .eq-val { width: 34px; font-size: 12px; font-weight: 700; color: #ff7b59; text-align: right; }
+  .eq-lbl { width: 66px; white-space: nowrap; font-size: 12px; font-weight: 700; color: #f5d6d3; }
+  .eq-val { width: 36px; font-size: 12px; font-weight: 700; color: #ff5445; text-align: right; }
 
   .scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
   .row {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
     padding: 12px 14px; border-radius: 10px;
-    background: rgba(22, 10, 9, 0.85); border: 1px solid rgba(255, 50, 25, 0.25);
+    background: rgba(20, 10, 10, 0.88); border: 1px solid rgba(217, 35, 20, 0.28);
     min-height: 54px; cursor: pointer;
   }
-  .row.act { background: rgba(255, 45, 20, 0.24); border-color: #ff3b1f; box-shadow: 0 0 12px rgba(255, 45, 20, 0.35); }
+  .row.act { background: rgba(217, 35, 20, 0.25); border-color: #e63020; box-shadow: 0 0 12px rgba(217, 35, 20, 0.35); }
   .row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  .row-title { font-weight: 700; font-size: 14px; color: #ffece8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row-folder { font-size: 11px; color: #cf8a7c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-title { font-weight: 700; font-size: 14px; color: #fff0ee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-folder { font-size: 11px; color: #cc7a72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .toast {
     position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 99;
-    background: rgba(22, 9, 8, 0.95); border: 1.5px solid #ff3b1f; color: #ffece8;
+    background: rgba(20, 9, 9, 0.96); border: 1.5px solid #d92314; color: #fff0ee;
     padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 700;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.8), 0 0 12px rgba(255,45,20,0.45);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.85), 0 0 12px rgba(217,35,20,0.45);
     display: none; white-space: nowrap;
   }
 </style>
@@ -141,38 +158,41 @@
 <div id="toast" class="toast"></div>
 
 <div class="ui">
+  <div class="wave-wrap"><canvas id="wave"></canvas></div>
   <div class="title" id="title"></div>
   <div class="meta" id="meta">Нажмите ≡ → Найти или Файлы</div>
 
   <div class="bar-row">
     <span class="t-lbl" id="cTime">0:00</span>
     <input type="range" id="seek" min="0" max="100" value="0" step="0.1" />
-    <span class="t-lbl" id="rTime">0:00</span>
+    <span class="t-lbl red" id="rTime">0:00 / 0:00</span>
   </div>
 
-  <div class="ctrls">
-    <button class="m-btn skip" id="prev"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg></button>
-    <button class="m-btn play" id="play"><svg id="pIcon" width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
-    <button class="m-btn skip" id="next"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg></button>
+  <div class="deck">
+    <div class="ctrls">
+      <button class="m-btn skip" id="prev"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg></button>
+      <button class="m-btn play" id="play"><svg id="pIcon" width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="m-btn skip" id="next"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg></button>
+    </div>
+
+    <div class="sub">
+      <button class="i-btn" id="shuf" title="Случайно"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></button>
+      <button class="i-btn" id="rep" title="Повтор"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span class="badge" id="rBdg" style="display:none">1</span></button>
+      <button class="i-btn" id="listBtn" title="Плейлист"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
+      <button class="i-btn" id="eqBtn" title="Эквалайзер"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></button>
+    </div>
   </div>
 
-  <div class="sub">
-    <button class="i-btn" id="shuf" title="Случайно"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></button>
-    <button class="i-btn" id="rep" title="Повтор"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span class="badge" id="rBdg" style="display:none">1</span></button>
-    <button class="i-btn" id="listBtn" title="Плейлист"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
-    <button class="i-btn" id="eqBtn" title="Студийный пульт"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-  </div>
-
-  <div class="bar-row">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d8b2aa" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+  <div class="bar-row" style="margin-top:2px;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#d92314"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
     <input type="range" id="vol" min="0" max="1" step="0.01" value="0.9" />
-    <span class="t-lbl" id="vPct">90%</span>
+    <span class="t-lbl" id="vPct" style="color:#e65c4f;">90%</span>
   </div>
 </div>
 
 <div class="panel" id="pPanel">
   <div class="p-head">
-    <span style="color:#ff593d;font-weight:700;">ТРЕКИ (<span id="cnt">0</span>)</span>
+    <span style="color:#ff4736;font-weight:700;">ТРЕКИ (<span id="cnt">0</span>)</span>
     <div style="display:flex;gap:8px;">
       <button class="chip" style="padding:6px 12px;" id="scan">Найти</button>
       <button class="chip" style="padding:6px 12px;" id="pick">Файлы</button>
@@ -184,18 +204,18 @@
 
 <div class="panel" id="ePanel">
   <div class="p-head">
-    <span style="color:#ff593d;font-weight:700;">СТУДИЙНЫЙ ПУЛЬТ</span>
+    <span style="color:#ff4736;font-weight:700;">ЭКВАЛАЙЗЕР</span>
     <button class="chip" style="padding:6px 12px;" id="clsE">✕</button>
   </div>
   <div class="presets">
     <button class="chip act-p" id="pr_studio" onclick="setPreset('studio')">Студия</button>
-    <button class="chip" id="pr_bass" onclick="setPreset('bass')">Саб-Бас</button>
-    <button class="chip" id="pr_car" onclick="setPreset('car')">Автозвук</button>
     <button class="chip" id="pr_rock" onclick="setPreset('rock')">Рок</button>
+    <button class="chip" id="pr_pop" onclick="setPreset('pop')">Поп</button>
     <button class="chip" id="pr_metal" onclick="setPreset('metal')">Метал</button>
-    <button class="chip" id="pr_night" onclick="setPreset('night')">Ночь</button>
+    <button class="chip" id="pr_bass" onclick="setPreset('bass')">Бас</button>
     <button class="chip" id="pr_club" onclick="setPreset('club')">Клуб</button>
     <button class="chip" id="pr_vocal" onclick="setPreset('vocal')">Вокал</button>
+    <button class="chip" id="pr_classic" onclick="setPreset('classic')">Классика</button>
     <button class="chip" id="pr_flat" onclick="setPreset('flat')">Сброс</button>
   </div>
   <div class="scroll" id="eqBox" style="gap:11px;padding:4px 2px;"></div>
@@ -207,20 +227,20 @@
 const APP_ARTIST = 'День Напрокат';
 const aud = document.getElementById('aud'), pIcon = document.getElementById('pIcon');
 const seek = document.getElementById('seek'), vol = document.getElementById('vol'), toast = document.getElementById('toast');
-let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], tmr, wetL, wetR, dryGain;
+let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], analyser, dataArr, tmr, sideGain, midGain;
 
 const FREQS = Array(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000);
 const FLBLS = ['31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГц', '2 кГц', '4 кГц', '8 кГц', '16 кГц'];
 const PRESETS = {
-  studio: { b: Array(3, 2, 1, 0, -1, 0, 2, 3, 4, 3), space: 0.25 },
-  bass:   { b: Array(6, 5, 3, 1, -1, 0, 1, 2, 2, 2), space: 0.15 },
-  car:    { b: Array(7, 6, 4, 0, -2, 0, 2, 3, 4, 4), space: 0.20 },
-  rock:   { b: Array(4, 3, 1, -1, -2, 0, 2, 4, 4, 3), space: 0.35 },
-  metal:  { b: Array(5, 4, 2, -2, -3, -1, 3, 5, 5, 4), space: 0.30 },
-  night:  { b: Array(2, 1, 0, 0, 0, 0, -1, -2, -3, -4), space: 0.10 },
-  club:   { b: Array(6, 5, 3, 0, -1, 0, 2, 3, 4, 4), space: 0.50 },
-  vocal:  { b: Array(-2, -1, 0, 2, 3, 4, 3, 2, 1, 0), space: 0.20 },
-  flat:   { b: Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), space: 0 }
+  studio:  { b: Array(3, 2, 1, 0, -1, 0, 2, 3, 4, 3), space: 0.35 },
+  rock:    { b: Array(4, 3, 1, -1, -2, 0, 2, 4, 4, 3), space: 0.50 },
+  pop:     { b: Array(-1, 2, 3, 2, 0, -1, 1, 3, 4, 3), space: 0.45 },
+  metal:   { b: Array(5, 4, 2, -2, -3, -1, 3, 5, 5, 4), space: 0.45 },
+  bass:    { b: Array(6, 5, 3, 1, -1, 0, 1, 2, 2, 2), space: 0.25 },
+  club:    { b: Array(6, 5, 3, 0, -1, 0, 2, 3, 4, 4), space: 0.65 },
+  vocal:   { b: Array(-2, -1, 0, 2, 3, 4, 3, 2, 1, 0), space: 0.30 },
+  classic: { b: Array(2, 1, 0, 1, 0, 0, 1, 2, 3, 4), space: 0.60 },
+  flat:    { b: Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), space: 0 }
 };
 
 const msg = (t) => {
@@ -232,11 +252,11 @@ const fmt = (s) => !isFinite(s) ? '0:00' : Math.floor(s / 60) + ':' + (Math.floo
 function spawnEmbers() {
   const box = document.getElementById('embersBox');
   let s = '';
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 16; i++) {
     const left = Math.round(6 + Math.random() * 88);
-    const dur = (2.1 + Math.random() * 1.9).toFixed(2);
+    const dur = (2.2 + Math.random() * 1.8).toFixed(2);
     const del = (Math.random() * 2.5).toFixed(2);
-    const sz = Math.round(3 + Math.random() * 3);
+    const sz = Math.round(2 + Math.random() * 3);
     s += `<span style="left:${left}%;animation-duration:${dur}s;animation-delay:${del}s;width:${sz}px;height:${sz}px;"></span>`;
   }
   box.innerHTML = s;
@@ -249,7 +269,7 @@ function buildEQUI() {
     const v = PRESETS.studio.b[i];
     h += `<div class="eq-row"><span class="eq-lbl">${FLBLS[i]}</span><input type="range" id="eq${i}" min="-10" max="10" step="0.5" value="${v}"><span class="eq-val" id="ev${i}">${v > 0 ? '+' + v : v}</span></div>`;
   });
-  h += `<div style="border-top:1px solid rgba(255,50,25,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff7b59;">3D Сцена</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.25"><span class="eq-val" id="sv">25%</span></div>`;
+  h += `<div style="border-top:1px solid rgba(217,35,20,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff5445;">Пространство</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.35"><span class="eq-val" id="sv">35%</span></div>`;
   box.innerHTML = h;
 
   FREQS.forEach((f, i) => {
@@ -268,10 +288,9 @@ function buildEQUI() {
 
 function applySpace(val) {
   document.getElementById('sv').textContent = Math.round(val * 100) + '%';
-  if (wetL && wetR && dryGain) {
-    wetL.gain.value = val * 0.45;
-    wetR.gain.value = val * 0.45;
-    dryGain.gain.value = 1 - val * 0.2;
+  if (sideGain && midGain) {
+    sideGain.gain.value = 0.5 + val * 0.9;
+    midGain.gain.value = 0.5 - val * 0.12;
   }
 }
 
@@ -310,34 +329,73 @@ function initEQ() {
       return b;
     });
 
-    const delL = ctx.createDelay(0.2); delL.delayTime.value = 0.032;
-    const delR = ctx.createDelay(0.2); delR.delayTime.value = 0.048;
-    const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 4200;
+    const splitter = ctx.createChannelSplitter(2);
     const merger = ctx.createChannelMerger(2);
 
-    dryGain = ctx.createGain(); dryGain.gain.value = 0.95;
-    wetL = ctx.createGain(); wetL.gain.value = 0.11;
-    wetR = ctx.createGain(); wetR.gain.value = 0.11;
+    const lToMid = ctx.createGain(); lToMid.gain.value = 1;
+    const rToMid = ctx.createGain(); rToMid.gain.value = 1;
+    midGain = ctx.createGain(); midGain.gain.value = 0.46;
+
+    const lToSide = ctx.createGain(); lToSide.gain.value = 1;
+    const rToSide = ctx.createGain(); rToSide.gain.value = -1;
+    sideGain = ctx.createGain(); sideGain.gain.value = 0.82;
+    const invSide = ctx.createGain(); invSide.gain.value = -1;
 
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -3; comp.knee.value = 15; comp.ratio.value = 4;
     comp.attack.value = 0.01; comp.release.value = 0.25;
+
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 128;
+    dataArr = new Uint8Array(analyser.frequencyBinCount);
 
     src.connect(preGain);
     preGain.connect(eqBands[0]);
     for (let i = 0; i < eqBands.length - 1; i++) eqBands[i].connect(eqBands[i + 1]);
     const lastEQ = eqBands[eqBands.length - 1];
 
-    lastEQ.connect(dryGain);
-    dryGain.connect(comp);
+    lastEQ.connect(splitter);
+    splitter.connect(lToMid, 0); splitter.connect(rToMid, 1);
+    lToMid.connect(midGain); rToMid.connect(midGain);
 
-    lastEQ.connect(tone);
-    tone.connect(delL); delL.connect(wetL); wetL.connect(merger, 0, 0);
-    tone.connect(delR); delR.connect(wetR); wetR.connect(merger, 0, 1);
+    splitter.connect(lToSide, 0); splitter.connect(rToSide, 1);
+    lToSide.connect(sideGain); rToSide.connect(sideGain);
+    sideGain.connect(invSide);
+
+    midGain.connect(merger, 0, 0); sideGain.connect(merger, 0, 0);
+    midGain.connect(merger, 0, 1); invSide.connect(merger, 0, 1);
+
     merger.connect(comp);
-
-    comp.connect(ctx.destination);
+    comp.connect(analyser);
+    analyser.connect(ctx.destination);
+    drawWave();
   } catch (e) {}
+}
+
+function drawWave() {
+  const cvs = document.getElementById('wave');
+  const c = cvs.getContext('2d');
+  function loop() {
+    const w = cvs.width = cvs.offsetWidth * 2;
+    const h = cvs.height = cvs.offsetHeight * 2;
+    c.clearRect(0, 0, w, h);
+    const bars = 68;
+    const step = w / bars;
+    if (analyser && !aud.paused) analyser.getByteFrequencyData(dataArr);
+    for (let i = 0; i < bars; i++) {
+      const dist = Math.abs(i - bars / 2) / (bars / 2);
+      const env = Math.cos(dist * Math.PI * 0.48);
+      const bin = Math.floor(dist * 36);
+      const raw = (analyser && !aud.paused) ? (dataArr[bin] / 255) : (0.08 + Math.sin(i * 0.45) * 0.04);
+      const bh = Math.max(4, raw * env * h * 0.92);
+      const x = i * step + step * 0.25;
+      const bw = Math.max(2, step * 0.48);
+      c.fillStyle = `rgba(225, 35, 22, ${0.35 + env * 0.65})`;
+      c.fillRect(x, (h - bh) / 2, bw, bh);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
 }
 function parseTrackMeta(rawTitle, rawFolder) {
   const genericFolders = /^(Telegram|Download|Downloads|Music|Audio|Documents|Музыка|Неизвестен)$/i;
@@ -473,7 +531,7 @@ aud.ontimeupdate = () => {
   if (aud.duration) {
     seek.value = (aud.currentTime / aud.duration) * 100;
     document.getElementById('cTime').textContent = fmt(aud.currentTime);
-    document.getElementById('rTime').textContent = fmt(aud.duration - aud.currentTime);
+    document.getElementById('rTime').textContent = fmt(aud.duration - aud.currentTime) + ' / ' + fmt(aud.duration);
   }
 };
 seek.oninput = () => { if (aud.duration) aud.currentTime = (seek.value / 100) * aud.duration; };
@@ -512,6 +570,7 @@ document.getElementById('fin').onchange = (e) => {
 window.addEventListener('DOMContentLoaded', () => {
   spawnEmbers();
   buildEQUI();
+  drawWave();
   setTimeout(() => scan(true), 600);
 });
 </script>
