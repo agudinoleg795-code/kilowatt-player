@@ -169,7 +169,7 @@ jobs:
                               }
                           }
                           Uri uri = Build.VERSION.SDK_INT >= 29 ? MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL) : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
-                          String[] proj = { MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.BUCKET_DISPLAY_NAME, MediaStore.Audio.Media.DISPLAY_NAME };
+                          String[] proj = { MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.BUCKET_DISPLAY_NAME, MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.ARTIST };
                           try (Cursor c = getContentResolver().query(uri, proj, null, null, null)) {
                               if (c != null) {
                                   while (c.moveToNext()) {
@@ -177,11 +177,14 @@ jobs:
                                       if (data == null || seen.contains(data) || !isAudio(data)) continue;
                                       seen.add(data);
                                       String disp = c.getString(3);
-                                      String title = (disp != null && !disp.isEmpty()) ? disp.replaceAll("\\\\.[^.]+$", "") : c.getString(0);
+                                      String rawTitle = c.getString(0);
+                                      String title = (rawTitle != null && !rawTitle.isEmpty() && !rawTitle.equals("<unknown>")) ? rawTitle : ((disp != null) ? disp.replaceAll("\\\\.[^.]+$", "") : "Без названия");
+                                      String rawArtist = c.getString(4);
+                                      String artist = (rawArtist != null && !rawArtist.isEmpty() && !rawArtist.equals("<unknown>")) ? rawArtist : (c.getString(2) != null ? c.getString(2) : "Музыка");
                                       JSONObject o = new JSONObject();
                                       o.put("title", title);
                                       o.put("path", data);
-                                      o.put("folder", c.getString(2) != null ? c.getString(2) : "Музыка");
+                                      o.put("folder", artist);
                                       arr.put(o);
                                   }
                               }
