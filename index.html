@@ -3,43 +3,27 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Kilowatt Player</title>
+<title>Custom Studio Player</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
   body {
     width: 100vw; height: 100vh; overflow: hidden;
-    background: #0b0806 url('bg2.webp') center/cover no-repeat;
-    font-family: sans-serif; color: #ffeedd;
+    background: #0b0606 url('bg2.webp') center/cover no-repeat;
+    font-family: sans-serif; color: #ffece8;
     display: flex; flex-direction: column; justify-content: flex-end;
     position: relative;
   }
   .vignette {
     position: absolute; inset: 0; pointer-events: none; z-index: 1;
-    background: linear-gradient(180deg, rgba(5,3,2,0.18) 0%, rgba(5,3,2,0.1) 48%, rgba(8,4,2,0.88) 72%, rgba(5,3,2,0.97) 100%);
+    background: linear-gradient(180deg, rgba(5,3,3,0.12) 0%, rgba(5,3,3,0.08) 52%, rgba(8,3,3,0.88) 74%, rgba(5,2,2,0.97) 100%);
   }
-
-  .skull-eyes {
-    position: absolute; inset: 0; pointer-events: none; z-index: 1;
-    opacity: 0; transition: opacity 0.15s ease-out;
-    --fire: 0.2;
-  }
-  body.is-playing .skull-eyes { opacity: 1; }
-  .eye {
-    position: absolute; top: 44.5%; width: 46px; height: 32px; border-radius: 50%;
-    transform: translate(-50%, -50%) scale(calc(0.8 + var(--fire) * 0.45));
-    background: radial-gradient(circle, rgba(255,240,170,calc(0.35 + var(--fire)*0.65)) 0%, rgba(255,95,0,calc(0.25 + var(--fire)*0.65)) 45%, rgba(255,30,0,0) 76%);
-    box-shadow: 0 0 calc(10px + var(--fire)*24px) rgba(255,95,0,calc(0.3 + var(--fire)*0.65)), 0 0 calc(20px + var(--fire)*38px) rgba(255,40,0,calc(0.2 + var(--fire)*0.65));
-    mix-blend-mode: screen;
-  }
-  .eye.left { left: 35.5%; }
-  .eye.right { left: 65.5%; }
 
   .embers { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; opacity: 0; transition: opacity 0.4s ease; }
   body.is-playing .embers { opacity: 1; }
   .embers span {
     position: absolute; bottom: -14px; width: 4px; height: 4px; border-radius: 50%;
-    background: radial-gradient(circle, #fff5c0 0%, #ff7b00 60%, transparent 100%);
-    box-shadow: 0 0 8px #ff6a00, 0 0 15px #ff3300;
+    background: radial-gradient(circle, #ffd6c9 0%, #ff3b1f 60%, transparent 100%);
+    box-shadow: 0 0 8px #ff2a00, 0 0 15px #ff1100;
     animation: emberRise 3s linear infinite;
   }
   @keyframes emberRise {
@@ -51,109 +35,108 @@
   }
   .ui { position: relative; z-index: 2; width: 100%; padding: 10px 20px 22px; display: flex; flex-direction: column; align-items: center; gap: 11px; }
   .title {
-    font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.4px;
-    color: #ffe8cc; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    width: 100%; min-height: 20px; text-shadow: 0 0 10px rgba(255,106,0,0.6), 0 2px 6px #000;
+    font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px;
+    color: #fff0ec; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    width: 100%; min-height: 20px; text-shadow: 0 0 10px rgba(255,45,20,0.75), 0 2px 6px #000;
   }
-  .meta { font-size: 12px; color: #ff9d42; text-align: center; text-shadow: 0 2px 5px #000; }
+  .meta { font-size: 12px; color: #ff7b59; text-align: center; text-shadow: 0 2px 5px #000; }
   .bar-row { width: 100%; display: flex; align-items: center; gap: 10px; }
-  .t-lbl { font-size: 12px; font-weight: 700; color: #d8b89a; min-width: 38px; text-align: center; text-shadow: 0 1px 3px #000; }
+  .t-lbl { font-size: 12px; font-weight: 700; color: #d8b2aa; min-width: 38px; text-align: center; text-shadow: 0 1px 3px #000; }
 
   input[type="range"] {
     -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 4px;
-    background: linear-gradient(90deg, rgba(255,106,0,0.45), rgba(45,22,10,0.92));
-    border: 1px solid #6a441d; outline: none;
-    box-shadow: inset 0 1px 3px #000, 0 0 6px rgba(255,106,0,0.2);
+    background: linear-gradient(90deg, rgba(255,45,20,0.65), rgba(40,14,12,0.92));
+    border: 1px solid #6e241b; outline: none;
+    box-shadow: inset 0 1px 3px #000, 0 0 6px rgba(255,45,20,0.25);
   }
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 17px; height: 17px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #fff6d2 10%, #ff8c1a 55%, #b33c00 100%);
-    border: 2px solid #ffd29d;
-    box-shadow: 0 0 10px #ff7b20, 0 0 16px rgba(255,85,0,0.8);
+    background: radial-gradient(circle at 35% 35%, #fff 10%, #ff3b1f 55%, #8f1100 100%);
+    border: 2px solid #ffb5a6;
+    box-shadow: 0 0 10px #ff2e12, 0 0 16px rgba(255,30,0,0.85);
     cursor: pointer;
   }
 
   .ctrls { display: flex; align-items: center; justify-content: center; gap: 22px; }
   .m-btn {
     border-radius: 50%;
-    background: radial-gradient(circle at 30% 25%, #3a2316 0%, #170e09 75%, #0c0704 100%);
-    border: 2.5px solid #c96420; color: #ffdfb8;
+    background: radial-gradient(circle at 30% 25%, #2e1816 0%, #140908 75%, #0a0404 100%);
+    border: 2.5px solid #c93420; color: #ffd4cc;
     display: flex; align-items: center; justify-content: center; cursor: pointer;
-    box-shadow: 0 5px 15px #000, inset 0 0 10px rgba(255,115,0,0.35), 0 0 12px rgba(255,100,0,0.4);
+    box-shadow: 0 5px 15px #000, inset 0 0 10px rgba(255,45,20,0.35), 0 0 12px rgba(255,40,20,0.45);
     transition: transform 0.1s, box-shadow 0.3s;
   }
   .m-btn:active { transform: scale(0.93); }
   .skip { width: 58px; height: 58px; }
   .play {
-    width: 80px; height: 80px; border-width: 3px; border-color: #ff8c24;
-    box-shadow: 0 6px 20px #000, inset 0 0 14px rgba(255,120,0,0.5), 0 0 18px rgba(255,106,0,0.55);
+    width: 80px; height: 80px; border-width: 3px; border-color: #ff3b1f;
+    box-shadow: 0 6px 20px #000, inset 0 0 14px rgba(255,45,20,0.5), 0 0 18px rgba(255,40,20,0.6);
   }
-  body.is-playing .play { border-color: #ffb84d; animation: fireRing 1.3s ease-in-out infinite alternate; }
+  body.is-playing .play { border-color: #ff735c; animation: fireRing 1.3s ease-in-out infinite alternate; }
   @keyframes fireRing {
-    0% { transform: scale(1); box-shadow: 0 6px 20px #000, inset 0 0 14px rgba(255,130,0,0.6), 0 0 18px #ff6a00, 0 0 32px rgba(255,60,0,0.6); }
-    100% { transform: scale(1.04); box-shadow: 0 6px 24px #000, inset 0 0 22px rgba(255,170,0,0.85), 0 0 26px #ff9d00, 0 0 46px rgba(255,85,0,0.95); }
+    0% { transform: scale(1); box-shadow: 0 6px 20px #000, inset 0 0 14px rgba(255,50,20,0.6), 0 0 18px #ff2a00, 0 0 32px rgba(255,20,0,0.6); }
+    100% { transform: scale(1.04); box-shadow: 0 6px 24px #000, inset 0 0 22px rgba(255,80,40,0.85), 0 0 26px #ff4d2e, 0 0 46px rgba(255,30,0,0.95); }
   }
   .sub { width: 100%; display: flex; justify-content: space-around; padding: 2px 0; }
   .i-btn {
-    background: radial-gradient(circle at 50% 30%, #2d1a10 0%, #100b07 100%);
-    border: 1.5px solid #9d6816; border-radius: 12px;
-    color: #d09b66; width: 46px; height: 46px;
+    background: radial-gradient(circle at 50% 30%, #261311 0%, #0e0706 100%);
+    border: 1.5px solid #962b1d; border-radius: 12px;
+    color: #cf8a7c; width: 46px; height: 46px;
     display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.7), inset 0 0 8px rgba(255,106,0,0.2);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.7), inset 0 0 8px rgba(255,45,20,0.2);
   }
-  .i-btn.on { color: #ffd49a; border-color: #ff8c24; box-shadow: 0 0 14px rgba(255,115,0,0.65), inset 0 0 10px rgba(255,115,0,0.35); }
+  .i-btn.on { color: #ffd4cc; border-color: #ff3b1f; box-shadow: 0 0 14px rgba(255,45,20,0.7), inset 0 0 10px rgba(255,45,20,0.35); }
   .badge {
     position: absolute; top: 3px; right: 3px; font-size: 9px; font-weight: 800;
-    background: #ff7b00; color: #000; border-radius: 50%; width: 14px; height: 14px;
+    background: #ff3b1f; color: #fff; border-radius: 50%; width: 14px; height: 14px;
     display: flex; align-items: center; justify-content: center;
   }
 
   .panel {
     position: fixed; inset: 0; z-index: 20;
-    background: linear-gradient(180deg, rgba(16,9,5,0.88) 0%, rgba(10,6,4,0.97) 100%), url('list.webp') center/cover no-repeat;
+    background: linear-gradient(180deg, rgba(16,7,7,0.85) 0%, rgba(10,4,4,0.96) 100%), url('list.webp') center/cover no-repeat;
     display: none; flex-direction: column; padding: 18px 14px;
   }
   .panel.open { display: flex; }
   .p-head {
     display: flex; justify-content: space-between; align-items: center;
-    padding-bottom: 10px; border-bottom: 1px solid rgba(255,123,0,0.45); margin-bottom: 12px;
-    text-shadow: 0 0 10px rgba(255,106,0,0.55);
+    padding-bottom: 10px; border-bottom: 1px solid rgba(255,50,25,0.45); margin-bottom: 12px;
+    text-shadow: 0 0 10px rgba(255,45,20,0.55);
   }
   .chip {
-    background: radial-gradient(circle at 50% 30%, #361e11 0%, #180d07 100%);
-    border: 1.5px solid #c96420; border-radius: 18px;
-    color: #ffdfb8; padding: 8px 6px; font-size: 13px; font-weight: 700; cursor: pointer;
-    box-shadow: 0 0 10px rgba(255,106,0,0.25); text-align: center;
+    background: radial-gradient(circle at 50% 30%, #301513 0%, #160908 100%);
+    border: 1.5px solid #c93420; border-radius: 18px;
+    color: #ffd4cc; padding: 8px 6px; font-size: 13px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 0 10px rgba(255,45,20,0.25); text-align: center;
   }
-  .chip.act-p { border-color: #ff9d00; background: rgba(255, 106, 0, 0.25); color: #fff; }
+  .chip.act-p { border-color: #ff593d; background: rgba(255, 45, 20, 0.3); color: #fff; }
   .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
   .eq-row { display: flex; align-items: center; gap: 8px; }
-  .eq-lbl { width: 66px; white-space: nowrap; font-size: 12px; font-weight: 700; color: #ffdfb8; }
-  .eq-val { width: 34px; font-size: 12px; font-weight: 700; color: #ff9d42; text-align: right; }
+  .eq-lbl { width: 66px; white-space: nowrap; font-size: 12px; font-weight: 700; color: #ffd4cc; }
+  .eq-val { width: 34px; font-size: 12px; font-weight: 700; color: #ff7b59; text-align: right; }
 
   .scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
   .row {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
     padding: 12px 14px; border-radius: 10px;
-    background: rgba(24, 13, 8, 0.85); border: 1px solid rgba(255, 123, 0, 0.25);
+    background: rgba(22, 10, 9, 0.85); border: 1px solid rgba(255, 50, 25, 0.25);
     min-height: 54px; cursor: pointer;
   }
-  .row.act { background: rgba(255, 106, 0, 0.22); border-color: #ff8c24; box-shadow: 0 0 12px rgba(255, 106, 0, 0.35); }
+  .row.act { background: rgba(255, 45, 20, 0.24); border-color: #ff3b1f; box-shadow: 0 0 12px rgba(255, 45, 20, 0.35); }
   .row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  .row-title { font-weight: 700; font-size: 14px; color: #ffeedd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row-folder { font-size: 11px; color: #d09b66; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-title { font-weight: 700; font-size: 14px; color: #ffece8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-folder { font-size: 11px; color: #cf8a7c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .toast {
     position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 99;
-    background: rgba(24, 12, 6, 0.95); border: 1.5px solid #ff8c24; color: #ffe8cc;
+    background: rgba(22, 9, 8, 0.95); border: 1.5px solid #ff3b1f; color: #ffece8;
     padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 700;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.8), 0 0 12px rgba(255,106,0,0.4);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.8), 0 0 12px rgba(255,45,20,0.45);
     display: none; white-space: nowrap;
   }
 </style>
 </head>
 <body>
 <div class="vignette"></div>
-<div class="skull-eyes" id="eyes"><div class="eye left"></div><div class="eye right"></div></div>
 <div class="embers" id="embersBox"></div>
 <div id="toast" class="toast"></div>
 
@@ -181,7 +164,7 @@
   </div>
 
   <div class="bar-row">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d8b89a" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d8b2aa" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
     <input type="range" id="vol" min="0" max="1" step="0.01" value="0.9" />
     <span class="t-lbl" id="vPct">90%</span>
   </div>
@@ -189,7 +172,7 @@
 
 <div class="panel" id="pPanel">
   <div class="p-head">
-    <span style="color:#ff8c38;font-weight:700;">ТРЕКИ (<span id="cnt">0</span>)</span>
+    <span style="color:#ff593d;font-weight:700;">ТРЕКИ (<span id="cnt">0</span>)</span>
     <div style="display:flex;gap:8px;">
       <button class="chip" style="padding:6px 12px;" id="scan">Найти</button>
       <button class="chip" style="padding:6px 12px;" id="pick">Файлы</button>
@@ -201,7 +184,7 @@
 
 <div class="panel" id="ePanel">
   <div class="p-head">
-    <span style="color:#ff8c38;font-weight:700;">СТУДИЯ 10 ПОЛОС</span>
+    <span style="color:#ff593d;font-weight:700;">СТУДИЯ 10 ПОЛОС</span>
     <button class="chip" style="padding:6px 12px;" id="clsE">✕</button>
   </div>
   <div class="presets">
@@ -221,21 +204,22 @@
 <audio id="aud" preload="auto"></audio>
 <input type="file" id="fin" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple style="display:none" />
 <script>
+const APP_ARTIST = 'День Напрокат';
 const aud = document.getElementById('aud'), pIcon = document.getElementById('pIcon');
 const seek = document.getElementById('seek'), vol = document.getElementById('vol'), toast = document.getElementById('toast');
-let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], analyser, dataArr, tmr, spaceDelay, spaceGain;
+let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], tmr, wideDelay, wideWet, wideDry;
 
 const FREQS = Array(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000);
 const FLBLS = ['31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГц', '2 кГц', '4 кГц', '8 кГц', '16 кГц'];
 const PRESETS = {
-  studio: { b: Array(3, 2, 1, 0, -1, 0, 2, 3, 4, 3), space: 0.10 },
-  bass:   { b: Array(6, 5, 3, 1, -1, 0, 1, 2, 2, 2), space: 0.08 },
-  car:    { b: Array(7, 6, 4, 0, -2, 0, 2, 3, 4, 4), space: 0.10 },
-  rock:   { b: Array(4, 3, 1, -1, -2, 0, 2, 4, 4, 3), space: 0.15 },
-  metal:  { b: Array(5, 4, 2, -2, -3, -1, 3, 5, 5, 4), space: 0.12 },
-  night:  { b: Array(2, 1, 0, 0, 0, 0, -1, -2, -3, -4), space: 0.05 },
-  club:   { b: Array(6, 5, 3, 0, -1, 0, 2, 3, 4, 4), space: 0.18 },
-  vocal:  { b: Array(-2, -1, 0, 2, 3, 4, 3, 2, 1, 0), space: 0.10 },
+  studio: { b: Array(3, 2, 1, 0, -1, 0, 2, 3, 4, 3), space: 0.25 },
+  bass:   { b: Array(6, 5, 3, 1, -1, 0, 1, 2, 2, 2), space: 0.15 },
+  car:    { b: Array(7, 6, 4, 0, -2, 0, 2, 3, 4, 4), space: 0.20 },
+  rock:   { b: Array(4, 3, 1, -1, -2, 0, 2, 4, 4, 3), space: 0.35 },
+  metal:  { b: Array(5, 4, 2, -2, -3, -1, 3, 5, 5, 4), space: 0.30 },
+  night:  { b: Array(2, 1, 0, 0, 0, 0, -1, -2, -3, -4), space: 0.10 },
+  club:   { b: Array(6, 5, 3, 0, -1, 0, 2, 3, 4, 4), space: 0.45 },
+  vocal:  { b: Array(-2, -1, 0, 2, 3, 4, 3, 2, 1, 0), space: 0.20 },
   flat:   { b: Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), space: 0 }
 };
 
@@ -265,7 +249,7 @@ function buildEQUI() {
     const v = PRESETS.studio.b[i];
     h += `<div class="eq-row"><span class="eq-lbl">${FLBLS[i]}</span><input type="range" id="eq${i}" min="-10" max="10" step="0.5" value="${v}"><span class="eq-val" id="ev${i}">${v > 0 ? '+' + v : v}</span></div>`;
   });
-  h += `<div style="border-top:1px solid rgba(255,123,0,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff9d42;">3D Сцена</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.10"><span class="eq-val" id="sv">10%</span></div>`;
+  h += `<div style="border-top:1px solid rgba(255,50,25,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff7b59;">3D Сцена</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.25"><span class="eq-val" id="sv">25%</span></div>`;
   box.innerHTML = h;
 
   FREQS.forEach((f, i) => {
@@ -278,10 +262,17 @@ function buildEQUI() {
   });
   document.getElementById('space').oninput = (e) => {
     initEQ();
-    const val = parseFloat(e.target.value);
-    document.getElementById('sv').textContent = Math.round(val * 100) + '%';
-    if (spaceGain) spaceGain.gain.value = val * 0.25;
+    applySpace(parseFloat(e.target.value));
   };
+}
+
+function applySpace(val) {
+  document.getElementById('sv').textContent = Math.round(val * 100) + '%';
+  if (wideWet && wideDry && wideDelay) {
+    wideDelay.delayTime.value = 0.008 + val * 0.018;
+    wideWet.gain.value = val * 0.75;
+    wideDry.gain.value = 1 - val * 0.35;
+  }
 }
 
 function setPreset(name) {
@@ -297,8 +288,7 @@ function setPreset(name) {
     if (eqBands[i]) eqBands[i].gain.value = val;
   });
   document.getElementById('space').value = p.space;
-  document.getElementById('sv').textContent = Math.round(p.space * 100) + '%';
-  if (spaceGain) spaceGain.gain.value = p.space * 0.25;
+  applySpace(p.space);
   msg('Пресет включён');
 }
 
@@ -320,57 +310,41 @@ function initEQ() {
       return b;
     });
 
-    spaceDelay = ctx.createDelay(0.1);
-    spaceDelay.delayTime.value = 0.025;
-    spaceGain = ctx.createGain();
-    spaceGain.gain.value = 0.025;
+    const splitter = ctx.createChannelSplitter(2);
+    const merger = ctx.createChannelMerger(2);
+    wideDelay = ctx.createDelay(0.1);
+    wideDelay.delayTime.value = 0.014;
+    wideDry = ctx.createGain();
+    wideDry.gain.value = 0.9;
+    wideWet = ctx.createGain();
+    wideWet.gain.value = 0.2;
 
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -3; comp.knee.value = 15; comp.ratio.value = 4;
     comp.attack.value = 0.01; comp.release.value = 0.25;
-
-    analyser = ctx.createAnalyser();
-    analyser.fftSize = 64;
-    dataArr = new Uint8Array(analyser.frequencyBinCount);
 
     src.connect(preGain);
     preGain.connect(eqBands[0]);
     for (let i = 0; i < eqBands.length - 1; i++) eqBands[i].connect(eqBands[i + 1]);
     const lastEQ = eqBands[eqBands.length - 1];
 
-    lastEQ.connect(comp);
-    lastEQ.connect(spaceDelay);
-    spaceDelay.connect(spaceGain);
-    spaceGain.connect(comp);
+    lastEQ.connect(splitter);
+    splitter.connect(merger, 0, 0);
+    splitter.connect(wideDry, 1);
+    wideDry.connect(merger, 0, 1);
+    splitter.connect(wideDelay, 1);
+    wideDelay.connect(wideWet);
+    wideWet.connect(merger, 0, 1);
 
-    comp.connect(analyser);
-    analyser.connect(ctx.destination);
-    animateEyes();
+    merger.connect(comp);
+    comp.connect(ctx.destination);
   } catch (e) {}
-}
-
-function animateEyes() {
-  const eyesEl = document.getElementById('eyes');
-  function loop() {
-    if (analyser && !aud.paused) {
-      analyser.getByteFrequencyData(dataArr);
-      let sum = 0;
-      for (let i = 0; i < 6; i++) sum += dataArr[i];
-      const level = Math.min(1, Math.max(0.15, (sum / 6) / 180));
-      eyesEl.style.setProperty('--fire', level.toFixed(2));
-    } else {
-      eyesEl.style.setProperty('--fire', '0.15');
-    }
-    requestAnimationFrame(loop);
-  }
-  requestAnimationFrame(loop);
 }
 async function scan(silent = false) {
   const cap = window.Capacitor;
   if (window.AndroidScanner && cap) {
     try {
       const raw = window.AndroidScanner.scanAllAudio(!silent);
-     
       if (raw === 'NO_PERM') {
         if (!silent) msg('Нажмите Разрешить в окне Android');
         return;
@@ -446,7 +420,7 @@ function setMeta(t) {
   const art = new URL('icon.png', location.href).href;
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: t.title, artist: 'Kilowatt Studio', album: t.folder,
+      title: t.title, artist: APP_ARTIST, album: t.folder,
       artwork: [{ src: art, sizes: '512x512', type: 'image/png' }]
     });
     navigator.mediaSession.setActionHandler('play', play);
