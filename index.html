@@ -229,14 +229,14 @@ let tracks = new Array(), idx = 0, shuf = false, rep = 'all', ctx, eqBands = new
 const FREQS = new Array(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000);
 const FLBLS = new Array('31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГц', '2 кГц', '4 кГц', '8 кГц', '16 кГц');
 const PRESETS = {
-  studio:   { b: new Array(4, 3, 1, -1, -2, 0, 2, 4, 5, 4), space: 0.45 },
-  drive:    { b: new Array(5, 4, 2, -1, -2, 1, 3, 5, 5, 4), space: 0.50 },
-  bass:     { b: new Array(7, 6, 3, 0, -1, 0, 1, 2, 3, 2), space: 0.25 },
-  stage:    { b: new Array(6, 5, 2, -2, -4, -1, 3, 5, 6, 4), space: 0.55 },
-  club:     { b: new Array(6, 5, 2, -1, -2, 0, 2, 4, 5, 5), space: 0.55 },
+  studio:   { b: new Array(3, 2, 1, -1, -2, 0, 2, 3, 4, 3), space: 0.40 },
+  drive:    { b: new Array(4, 3, 2, -1, -2, 1, 3, 4, 4, 3), space: 0.45 },
+  bass:     { b: new Array(6, 5, 2, 0, -1, 0, 1, 2, 3, 2), space: 0.25 },
+  stage:    { b: new Array(5, 4, 2, -2, -3, -1, 3, 4, 5, 4), space: 0.50 },
+  club:     { b: new Array(5, 4, 2, -1, -2, 0, 2, 4, 4, 4), space: 0.50 },
   vocal:    { b: new Array(-2, -1, 0, 1, 2, 3, 4, 4, 3, 2), space: 0.30 },
-  soft:     { b: new Array(3, 4, 2, 0, -1, 1, 2, 3, 4, 4), space: 0.40 },
-  acoustic: { b: new Array(2, 1, 0, 1, 0, 1, 2, 3, 4, 4), space: 0.50 },
+  soft:     { b: new Array(3, 3, 1, 0, -1, 1, 2, 3, 3, 3), space: 0.35 },
+  acoustic: { b: new Array(2, 1, 0, 1, 0, 1, 2, 3, 4, 3), space: 0.45 },
   flat:     { b: new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), space: 0 }
 };
 
@@ -278,7 +278,7 @@ function buildEQUI() {
     const v = PRESETS.studio.b[i];
     h += `<div class="eq-row"><span class="eq-lbl">${FLBLS[i]}</span><input type="range" id="eq${i}" min="-8" max="8" step="1" value="${v}"><span class="eq-val" id="ev${i}">${v > 0 ? '+' + v : v}</span></div>`;
   });
-  h += `<div style="border-top:1px solid rgba(217,35,20,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff4736;">Пространство</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.45"><span class="eq-val" id="sv">45%</span></div>`;
+  h += `<div style="border-top:1px solid rgba(217,35,20,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff4736;">Пространство</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.40"><span class="eq-val" id="sv">40%</span></div>`;
   h += `<div id="spacePresets" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;">
     <button class="chip" id="sp_off" style="padding:7px 4px;font-size:11px;" onclick="setSpaceMode('off')">Выкл</button>
     <button class="chip" id="sp_room" style="padding:7px 4px;font-size:11px;" onclick="setSpaceMode('room')">Комната</button>
@@ -302,29 +302,15 @@ function buildEQUI() {
     applySpace(parseFloat(e.target.value));
   };
 }
-let convNode, sideGainNode;
+let roomLNode, roomRNode, sideGainNode;
 
 const SPACE_MODES = {
   off:   { val: 0,    wide: 0.0,  label: 'Выкл' },
-  room:  { val: 0.35, wide: 0.50, label: 'Комната' },
-  hall:  { val: 0.60, wide: 0.85, label: 'Зал' },
-  arena: { val: 0.90, wide: 1.0,  label: 'Арена' },
-  car:   { val: 0.50, wide: 0.95, label: 'Авто' }
+  room:  { val: 0.35, wide: 0.45, label: 'Комната' },
+  hall:  { val: 0.60, wide: 0.75, label: 'Зал' },
+  arena: { val: 0.85, wide: 1.0,  label: 'Арена' },
+  car:   { val: 0.50, wide: 0.85, label: 'Авто' }
 };
-
-function makeImpulse(dur, decay) {
-  const rate = ctx.sampleRate;
-  const len = Math.floor(rate * dur);
-  const buf = ctx.createBuffer(2, len, rate);
-  for (let ch = 0; ch < 2; ch++) {
-    const data = buf.getChannelData(ch);
-    for (let i = 0; i < len; i++) {
-      const t = i / len;
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay);
-    }
-  }
-  return buf;
-}
 
 function setSpaceMode(mode) {
   initEQ();
@@ -335,9 +321,6 @@ function setSpaceMode(mode) {
   if (btn) btn.classList.add('act-p');
 
   document.getElementById('space').value = m.val;
-  if (sideGainNode && ctx) {
-    sideGainNode.gain.setTargetAtTime(m.wide * 0.55, ctx.currentTime, 0.04);
-  }
   applySpace(m.val);
   msg('Пространство: ' + m.label);
 }
@@ -345,9 +328,9 @@ function setSpaceMode(mode) {
 function applySpace(val) {
   document.getElementById('sv').textContent = Math.round(val * 100) + '%';
   if (wetL && dryGain && sideGainNode && ctx) {
-    wetL.gain.setTargetAtTime(val * 0.65, ctx.currentTime, 0.04);
-    sideGainNode.gain.setTargetAtTime(val * 0.55, ctx.currentTime, 0.04);
-    dryGain.gain.setTargetAtTime(1 - val * 0.12, ctx.currentTime, 0.04);
+    wetL.gain.setTargetAtTime(val * 0.38, ctx.currentTime, 0.04);
+    sideGainNode.gain.setTargetAtTime(val * 0.42, ctx.currentTime, 0.04);
+    dryGain.gain.setTargetAtTime(1 - val * 0.10, ctx.currentTime, 0.04);
   }
 }
 
@@ -375,42 +358,45 @@ function initEQ() {
     const src = ctx.createMediaElementSource(aud);
 
     const preGain = ctx.createGain();
-    preGain.gain.value = 0.68;
+    preGain.gain.value = 0.72;
 
     eqBands = FREQS.map((f, i) => {
       const b = ctx.createBiquadFilter();
       b.type = i === 0 ? 'lowshelf' : i === FREQS.length - 1 ? 'highshelf' : 'peaking';
       b.frequency.value = f;
-      b.Q.value = i === 0 || i === FREQS.length - 1 ? 0.7 : 1.15;
+      b.Q.value = i === 0 || i === FREQS.length - 1 ? 0.7 : 1.1;
       b.gain.value = PRESETS.studio.b[i];
       return b;
     });
 
-    convNode = ctx.createConvolver();
-    convNode.buffer = makeImpulse(0.65, 2.6);
-
-    const revFilter = ctx.createBiquadFilter();
-    revFilter.type = 'lowpass';
-    revFilter.frequency.value = 5400;
-
     const splitter = ctx.createChannelSplitter(2);
     const merger = ctx.createChannelMerger(2);
+
+    roomLNode = ctx.createDelay(0.1);
+    roomLNode.delayTime.value = 0.011;
+    roomRNode = ctx.createDelay(0.1);
+    roomRNode.delayTime.value = 0.017;
+
+    const roomFilter = ctx.createBiquadFilter();
+    roomFilter.type = 'lowpass';
+    roomFilter.frequency.value = 4200;
+
     const invL = ctx.createGain(); invL.gain.value = -1;
     const invR = ctx.createGain(); invR.gain.value = -1;
-    sideGainNode = ctx.createGain(); sideGainNode.gain.value = 0.30;
+    sideGainNode = ctx.createGain(); sideGainNode.gain.value = 0.22;
 
-    dryGain = ctx.createGain(); dryGain.gain.value = 0.92;
-    wetL = ctx.createGain(); wetL.gain.value = 0.28;
+    dryGain = ctx.createGain(); dryGain.gain.value = 0.94;
+    wetL = ctx.createGain(); wetL.gain.value = 0.20;
 
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -10;
-    comp.knee.value = 14;
-    comp.ratio.value = 4.5;
-    comp.attack.value = 0.005;
-    comp.release.value = 0.18;
+    comp.threshold.value = -5;
+    comp.knee.value = 18;
+    comp.ratio.value = 2.2;
+    comp.attack.value = 0.015;
+    comp.release.value = 0.22;
 
     const makeUp = ctx.createGain();
-    makeUp.gain.value = 1.28;
+    makeUp.gain.value = 1.06;
 
     analyser = ctx.createAnalyser();
     analyser.fftSize = 128;
@@ -425,6 +411,13 @@ function initEQ() {
     dryGain.connect(comp);
 
     lastEQ.connect(splitter);
+    splitter.connect(roomLNode, 0);
+    splitter.connect(roomRNode, 1);
+    roomLNode.connect(roomFilter);
+    roomRNode.connect(roomFilter);
+    roomFilter.connect(wetL);
+    wetL.connect(comp);
+
     splitter.connect(sideGainNode, 0);
     splitter.connect(invR, 1);
     invR.connect(sideGainNode);
@@ -432,11 +425,6 @@ function initEQ() {
     sideGainNode.connect(invL);
     invL.connect(merger, 0, 1);
     merger.connect(comp);
-
-    lastEQ.connect(convNode);
-    convNode.connect(revFilter);
-    revFilter.connect(wetL);
-    wetL.connect(comp);
 
     comp.connect(makeUp);
     makeUp.connect(analyser);
