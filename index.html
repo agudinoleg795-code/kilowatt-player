@@ -282,9 +282,16 @@ function buildEQUI() {
   let h = '';
   FREQS.forEach((f, i) => {
     const v = PRESETS.studio.b[i];
-    h += `<div class="eq-row"><span class="eq-lbl">${FLBLS[i]}</span><input type="range" id="eq${i}" min="-8" max="8" step="0.5" value="${v}"><span class="eq-val" id="ev${i}">${v > 0 ? '+' + v : v}</span></div>`;
+    h += `<div class="eq-row"><span class="eq-lbl">${FLBLS[i]}</span><input type="range" id="eq${i}" min="-8" max="8" step="1" value="${v}"><span class="eq-val" id="ev${i}">${v > 0 ? '+' + v : v}</span></div>`;
   });
-  h += `<div style="border-top:1px solid rgba(217,35,20,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff5445;">Пространство</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.35"><span class="eq-val" id="sv">35%</span></div>`;
+  h += `<div style="border-top:1px solid rgba(217,35,20,0.35);margin-top:6px;padding-top:10px;" class="eq-row"><span class="eq-lbl" style="color:#ff4736;">Пространство</span><input type="range" id="space" min="0" max="1" step="0.05" value="0.35"><span class="eq-val" id="sv">35%</span></div>`;
+  h += `<div id="spacePresets" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px;">
+    <button class="chip" id="sp_off" onclick="setSpaceMode('off')">Выкл</button>
+    <button class="chip" id="sp_room" onclick="setSpaceMode('room')">Комната</button>
+    <button class="chip act-p" id="sp_hall" onclick="setSpaceMode('hall')">Зал</button>
+    <button class="chip" id="sp_arena" onclick="setSpaceMode('arena')">Арена</button>
+    <button class="chip" id="sp_car" onclick="setSpaceMode('car')">Авто</button>
+  </div>`;
   box.innerHTML = h;
 
   FREQS.forEach((f, i) => {
@@ -297,16 +304,47 @@ function buildEQUI() {
   });
   document.getElementById('space').oninput = (e) => {
     initEQ();
+    document.querySelectorAll('#spacePresets .chip').forEach(c => c.classList.remove('act-p'));
     applySpace(parseFloat(e.target.value));
   };
+}
+
+
+let dLNode, dRNode, fbLNode, fbRNode;
+
+const SPACE_MODES = {
+  off:   { val: 0,    dL: 0.025, dR: 0.040, fb: 0.15, label: 'Выкл' },
+  room:  { val: 0.30, dL: 0.024, dR: 0.038, fb: 0.28, label: 'Комната' },
+  hall:  { val: 0.55, dL: 0.045, dR: 0.068, fb: 0.44, label: 'Зал' },
+  arena: { val: 0.85, dL: 0.072, dR: 0.105, fb: 0.58, label: 'Арена' },
+  car:   { val: 0.45, dL: 0.014, dR: 0.022, fb: 0.22, label: 'Авто' }
+};
+
+function setSpaceMode(mode) {
+  initEQ();
+  const m = SPACE_MODES[mode];
+  if (!m) return;
+  document.querySelectorAll('#spacePresets .chip').forEach(c => c.classList.remove('act-p'));
+  const btn = document.getElementById('sp_' + mode);
+  if (btn) btn.classList.add('act-p');
+
+  document.getElementById('space').value = m.val;
+  if (dLNode && dRNode && fbLNode && fbRNode && ctx) {
+    dLNode.delayTime.setTargetAtTime(m.dL, ctx.currentTime, 0.05);
+    dRNode.delayTime.setTargetAtTime(m.dR, ctx.currentTime, 0.05);
+    fbLNode.gain.setTargetAtTime(m.fb, ctx.currentTime, 0.05);
+    fbRNode.gain.setTargetAtTime(m.fb, ctx.currentTime, 0.05);
+  }
+  applySpace(m.val);
+  msg('Пространство: ' + m.label);
 }
 
 function applySpace(val) {
   document.getElementById('sv').textContent = Math.round(val * 100) + '%';
   if (wetL && wetR && dryGain && ctx) {
-    wetL.gain.setTargetAtTime(val * 0.58, ctx.currentTime, 0.04);
-    wetR.gain.setTargetAtTime(val * 0.58, ctx.currentTime, 0.04);
-    dryGain.gain.setTargetAtTime(1 - val * 0.15, ctx.currentTime, 0.04);
+    wetL.gain.setTargetAtTime(val * 0.85, ctx.currentTime, 0.04);
+    wetR.gain.setTargetAtTime(val * 0.85, ctx.currentTime, 0.04);
+    dryGain.gain.setTargetAtTime(1 - val * 0.18, ctx.currentTime, 0.04);
   }
 }
 
@@ -348,20 +386,20 @@ function initEQ() {
     const splitter = ctx.createChannelSplitter(2);
     const merger = ctx.createChannelMerger(2);
 
-    const hpl = ctx.createBiquadFilter(); hpl.type = 'highpass'; hpl.frequency.value = 160;
-    const hpr = ctx.createBiquadFilter(); hpr.type = 'highpass'; hpr.frequency.value = 160;
-    const lpl = ctx.createBiquadFilter(); lpl.type = 'lowpass'; lpl.frequency.value = 6800;
-    const lpr = ctx.createBiquadFilter(); lpr.type = 'lowpass'; lpr.frequency.value = 6800;
+    const hpl = ctx.createBiquadFilter(); hpl.type = 'highpass'; hpl.frequency.value = 140;
+    const hpr = ctx.createBiquadFilter(); hpr.type = 'highpass'; hpr.frequency.value = 140;
+    const lpl = ctx.createBiquadFilter(); lpl.type = 'lowpass'; lpl.frequency.value = 7200;
+    const lpr = ctx.createBiquadFilter(); lpr.type = 'lowpass'; lpr.frequency.value = 7200;
 
-    const dL = ctx.createDelay(0.5); dL.delayTime.value = 0.036;
-    const dR = ctx.createDelay(0.5); dR.delayTime.value = 0.058;
+    dLNode = ctx.createDelay(0.5); dLNode.delayTime.value = 0.045;
+    dRNode = ctx.createDelay(0.5); dRNode.delayTime.value = 0.068;
 
-    const fbL = ctx.createGain(); fbL.gain.value = 0.32;
-    const fbR = ctx.createGain(); fbR.gain.value = 0.32;
+    fbLNode = ctx.createGain(); fbLNode.gain.value = 0.44;
+    fbRNode = ctx.createGain(); fbRNode.gain.value = 0.44;
 
-    dryGain = ctx.createGain(); dryGain.gain.value = 0.94;
-    wetL = ctx.createGain(); wetL.gain.value = 0.20;
-    wetR = ctx.createGain(); wetR.gain.value = 0.20;
+    dryGain = ctx.createGain(); dryGain.gain.value = 0.90;
+    wetL = ctx.createGain(); wetL.gain.value = 0.30;
+    wetR = ctx.createGain(); wetR.gain.value = 0.30;
 
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -10;
@@ -386,13 +424,13 @@ function initEQ() {
     dryGain.connect(comp);
 
     lastEQ.connect(splitter);
-    splitter.connect(hpl, 0); hpl.connect(lpl); lpl.connect(dL);
-    dL.connect(fbR); fbR.connect(dR);
-    dL.connect(wetL);
+    splitter.connect(hpl, 0); hpl.connect(lpl); lpl.connect(dLNode);
+    dLNode.connect(fbRNode); fbRNode.connect(dRNode);
+    dLNode.connect(wetL);
 
-    splitter.connect(hpr, 1); hpr.connect(lpr); lpr.connect(dR);
-    dR.connect(fbL); fbL.connect(dL);
-    dR.connect(wetR);
+    splitter.connect(hpr, 1); hpr.connect(lpr); lpr.connect(dRNode);
+    dRNode.connect(fbLNode); fbLNode.connect(dLNode);
+    dRNode.connect(wetR);
 
     wetL.connect(merger, 0, 1);
     wetR.connect(merger, 0, 0);
@@ -404,6 +442,7 @@ function initEQ() {
     drawWave();
   } catch (e) {}
 }
+
 
 function drawWave() {
   const cvs = document.getElementById('wave');
