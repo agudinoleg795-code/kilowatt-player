@@ -204,7 +204,7 @@
     <span style="color:#ff4736;font-weight:700;">ЭКВАЛАЙЗЕР</span>
     <button class="chip" style="padding:6px 12px;" id="clsE">✕</button>
   </div>
-      <div class="presets">
+  <div class="presets">
     <button class="chip act-p" id="pr_studio" onclick="setPreset('studio')">Студия</button>
     <button class="chip" id="pr_drive" onclick="setPreset('drive')">Драйв</button>
     <button class="chip" id="pr_bass" onclick="setPreset('bass')">Бас Буст</button>
@@ -215,19 +215,16 @@
     <button class="chip" id="pr_acoustic" onclick="setPreset('acoustic')">Акустика</button>
     <button class="chip" id="pr_flat" onclick="setPreset('flat')">Сброс</button>
   </div>
-
-
   <div class="scroll" id="eqBox" style="gap:11px;padding:4px 2px;"></div>
 </div>
 
 <audio id="aud" preload="auto"></audio>
 <input type="file" id="fin" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple style="display:none" />
-
 <script>
 const APP_ARTIST = 'День Напрокат';
 const aud = document.getElementById('aud'), pIcon = document.getElementById('pIcon');
 const seek = document.getElementById('seek'), vol = document.getElementById('vol'), toast = document.getElementById('toast');
-let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], analyser, dataArr, tmr, wetL, dryGain;
+let tracks = new Array(), idx = 0, shuf = false, rep = 'all', ctx, eqBands = new Array(), analyser, dataArr, tmr, wetL, dryGain;
 
 const FREQS = new Array(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000);
 const FLBLS = new Array('31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГц', '2 кГц', '4 кГц', '8 кГц', '16 кГц');
@@ -242,7 +239,6 @@ const PRESETS = {
   acoustic: { b: new Array(2, 1, 0, 1, 0, 1, 2, 3, 4, 4), space: 0.50 },
   flat:     { b: new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), space: 0 }
 };
-
 
 const msg = (t) => {
   toast.textContent = t; toast.style.display = 'block';
@@ -309,11 +305,11 @@ function buildEQUI() {
 let convNode, sideGainNode;
 
 const SPACE_MODES = {
-  off:   { val: 0,    dur: 0.4, dec: 3.0, wide: 0.0,  label: 'Выкл' },
-  room:  { val: 0.35, dur: 0.7, dec: 3.5, wide: 0.50, label: 'Комната' },
-  hall:  { val: 0.55, dur: 1.4, dec: 2.8, wide: 0.80, label: 'Зал' },
-  arena: { val: 0.80, dur: 2.3, dec: 2.2, wide: 1.0,  label: 'Арена' },
-  car:   { val: 0.50, dur: 0.5, dec: 4.0, wide: 0.95, label: 'Авто' }
+  off:   { val: 0,    wide: 0.0,  label: 'Выкл' },
+  room:  { val: 0.35, wide: 0.50, label: 'Комната' },
+  hall:  { val: 0.60, wide: 0.85, label: 'Зал' },
+  arena: { val: 0.90, wide: 1.0,  label: 'Арена' },
+  car:   { val: 0.50, wide: 0.95, label: 'Авто' }
 };
 
 function makeImpulse(dur, decay) {
@@ -339,9 +335,8 @@ function setSpaceMode(mode) {
   if (btn) btn.classList.add('act-p');
 
   document.getElementById('space').value = m.val;
-  if (convNode && sideGainNode && ctx) {
-    convNode.buffer = makeImpulse(m.dur, m.dec);
-    sideGainNode.gain.setTargetAtTime(m.wide * 0.52, ctx.currentTime, 0.05);
+  if (sideGainNode && ctx) {
+    sideGainNode.gain.setTargetAtTime(m.wide * 0.55, ctx.currentTime, 0.04);
   }
   applySpace(m.val);
   msg('Пространство: ' + m.label);
@@ -350,8 +345,8 @@ function setSpaceMode(mode) {
 function applySpace(val) {
   document.getElementById('sv').textContent = Math.round(val * 100) + '%';
   if (wetL && dryGain && sideGainNode && ctx) {
-    wetL.gain.setTargetAtTime(val * 0.62, ctx.currentTime, 0.04);
-    sideGainNode.gain.setTargetAtTime(val * 0.52, ctx.currentTime, 0.04);
+    wetL.gain.setTargetAtTime(val * 0.65, ctx.currentTime, 0.04);
+    sideGainNode.gain.setTargetAtTime(val * 0.55, ctx.currentTime, 0.04);
     dryGain.gain.setTargetAtTime(1 - val * 0.12, ctx.currentTime, 0.04);
   }
 }
@@ -392,7 +387,7 @@ function initEQ() {
     });
 
     convNode = ctx.createConvolver();
-    convNode.buffer = makeImpulse(1.4, 2.8);
+    convNode.buffer = makeImpulse(0.65, 2.6);
 
     const revFilter = ctx.createBiquadFilter();
     revFilter.type = 'lowpass';
@@ -402,7 +397,7 @@ function initEQ() {
     const merger = ctx.createChannelMerger(2);
     const invL = ctx.createGain(); invL.gain.value = -1;
     const invR = ctx.createGain(); invR.gain.value = -1;
-    sideGainNode = ctx.createGain(); sideGainNode.gain.value = 0.28;
+    sideGainNode = ctx.createGain(); sideGainNode.gain.value = 0.30;
 
     dryGain = ctx.createGain(); dryGain.gain.value = 0.92;
     wetL = ctx.createGain(); wetL.gain.value = 0.28;
@@ -581,7 +576,7 @@ function setMeta(t) {
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: t.title, artist: t.folder || APP_ARTIST, album: APP_ARTIST,
-      artwork: [{ src: art, sizes: '512x512', type: 'image/png' }]
+      artwork: new Array({ src: art, sizes: '512x512', type: 'image/png' })
     });
     navigator.mediaSession.setActionHandler('play', play);
     navigator.mediaSession.setActionHandler('pause', pause);
