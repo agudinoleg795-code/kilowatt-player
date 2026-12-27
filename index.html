@@ -304,9 +304,9 @@ function buildEQUI() {
 function applySpace(val) {
   document.getElementById('sv').textContent = Math.round(val * 100) + '%';
   if (wetL && wetR && dryGain && ctx) {
-    wetL.gain.setTargetAtTime(val * 0.72, ctx.currentTime, 0.04);
-    wetR.gain.setTargetAtTime(val * 0.72, ctx.currentTime, 0.04);
-    dryGain.gain.setTargetAtTime(1 - val * 0.25, ctx.currentTime, 0.04);
+    wetL.gain.setTargetAtTime(val * 0.58, ctx.currentTime, 0.04);
+    wetR.gain.setTargetAtTime(val * 0.58, ctx.currentTime, 0.04);
+    dryGain.gain.setTargetAtTime(1 - val * 0.15, ctx.currentTime, 0.04);
   }
 }
 
@@ -324,7 +324,7 @@ function setPreset(name) {
   });
   document.getElementById('space').value = p.space;
   applySpace(p.space);
-  msg('Пресет включён');
+  msg('Пресет: ' + (btn ? btn.textContent : name));
 }
 
 function initEQ() {
@@ -334,13 +334,13 @@ function initEQ() {
     const src = ctx.createMediaElementSource(aud);
 
     const preGain = ctx.createGain();
-    preGain.gain.value = 0.52;
+    preGain.gain.value = 0.65;
 
     eqBands = FREQS.map((f, i) => {
       const b = ctx.createBiquadFilter();
       b.type = i === 0 ? 'lowshelf' : i === FREQS.length - 1 ? 'highshelf' : 'peaking';
       b.frequency.value = f;
-      b.Q.value = 1.0;
+      b.Q.value = i === 0 || i === FREQS.length - 1 ? 0.7 : 1.15;
       b.gain.value = PRESETS.studio.b[i];
       return b;
     });
@@ -348,21 +348,30 @@ function initEQ() {
     const splitter = ctx.createChannelSplitter(2);
     const merger = ctx.createChannelMerger(2);
 
-    const hpL = ctx.createBiquadFilter(); hpL.type = 'highpass'; hpL.frequency.value = 180;
-    const hpR = ctx.createBiquadFilter(); hpR.type = 'highpass'; hpR.frequency.value = 180;
-    const lpL = ctx.createBiquadFilter(); lpL.type = 'lowpass'; lpL.frequency.value = 7500;
-    const lpR = ctx.createBiquadFilter(); lpR.type = 'lowpass'; lpR.frequency.value = 7500;
+    const hpl = ctx.createBiquadFilter(); hpl.type = 'highpass'; hpl.frequency.value = 160;
+    const hpr = ctx.createBiquadFilter(); hpr.type = 'highpass'; hpr.frequency.value = 160;
+    const lpl = ctx.createBiquadFilter(); lpl.type = 'lowpass'; lpl.frequency.value = 6800;
+    const lpr = ctx.createBiquadFilter(); lpr.type = 'lowpass'; lpr.frequency.value = 6800;
 
-    const dL = ctx.createDelay(0.2); dL.delayTime.value = 0.028;
-    const dR = ctx.createDelay(0.2); dR.delayTime.value = 0.046;
+    const dL = ctx.createDelay(0.5); dL.delayTime.value = 0.036;
+    const dR = ctx.createDelay(0.5); dR.delayTime.value = 0.058;
 
-    dryGain = ctx.createGain(); dryGain.gain.value = 0.91;
-    wetL = ctx.createGain(); wetL.gain.value = 0.25;
-    wetR = ctx.createGain(); wetR.gain.value = 0.25;
+    const fbL = ctx.createGain(); fbL.gain.value = 0.32;
+    const fbR = ctx.createGain(); fbR.gain.value = 0.32;
+
+    dryGain = ctx.createGain(); dryGain.gain.value = 0.94;
+    wetL = ctx.createGain(); wetL.gain.value = 0.20;
+    wetR = ctx.createGain(); wetR.gain.value = 0.20;
 
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -5; comp.knee.value = 18; comp.ratio.value = 5;
-    comp.attack.value = 0.01; comp.release.value = 0.25;
+    comp.threshold.value = -10;
+    comp.knee.value = 14;
+    comp.ratio.value = 4.5;
+    comp.attack.value = 0.005;
+    comp.release.value = 0.18;
+
+    const makeUp = ctx.createGain();
+    makeUp.gain.value = 1.25;
 
     analyser = ctx.createAnalyser();
     analyser.fftSize = 128;
@@ -377,14 +386,20 @@ function initEQ() {
     dryGain.connect(comp);
 
     lastEQ.connect(splitter);
-    splitter.connect(hpL, 0); hpL.connect(lpL); lpL.connect(dL); dL.connect(wetL);
-    splitter.connect(hpR, 1); hpR.connect(lpR); lpR.connect(dR); dR.connect(wetR);
+    splitter.connect(hpl, 0); hpl.connect(lpl); lpl.connect(dL);
+    dL.connect(fbR); fbR.connect(dR);
+    dL.connect(wetL);
+
+    splitter.connect(hpr, 1); hpr.connect(lpr); lpr.connect(dR);
+    dR.connect(fbL); fbL.connect(dL);
+    dR.connect(wetR);
 
     wetL.connect(merger, 0, 1);
     wetR.connect(merger, 0, 0);
     merger.connect(comp);
 
-    comp.connect(analyser);
+    comp.connect(makeUp);
+    makeUp.connect(analyser);
     analyser.connect(ctx.destination);
     drawWave();
   } catch (e) {}
@@ -417,8 +432,13 @@ function drawWave() {
 }
 function parseTrackMeta(rawTitle, rawFolder) {
   const genericFolders = /^(Telegram|Download|Downloads|Music|Audio|Documents|Музыка|Неизвестен)$/i;
-  if (rawTitle && rawTitle.includes(' - ')) {
-    const parts = rawTitle.split(' - ');
+  let clean = (rawTitle || '').replace(/_/g, ' ').trim();
+  if (/^tracks?\s*\d+$/i.test(clean)) {
+    const num = clean.replace(/\D+/g, '');
+    clean = 'Трек #' + num;
+  }
+  if (clean.includes(' - ')) {
+    const parts = clean.split(' - ');
     return {
       artist: parts[0].trim(),
       title: parts.slice(1).join(' - ').trim()
@@ -426,7 +446,7 @@ function parseTrackMeta(rawTitle, rawFolder) {
   }
   return {
     artist: genericFolders.test(rawFolder) ? APP_ARTIST : rawFolder,
-    title: rawTitle || 'Без названия'
+    title: clean || 'Без названия'
   };
 }
 
