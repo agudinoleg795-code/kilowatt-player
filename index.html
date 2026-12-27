@@ -204,17 +204,19 @@
     <span style="color:#ff4736;font-weight:700;">ЭКВАЛАЙЗЕР</span>
     <button class="chip" style="padding:6px 12px;" id="clsE">✕</button>
   </div>
-  <div class="presets">
+      <div class="presets">
     <button class="chip act-p" id="pr_studio" onclick="setPreset('studio')">Студия</button>
-    <button class="chip" id="pr_rock" onclick="setPreset('rock')">Рок</button>
-    <button class="chip" id="pr_pop" onclick="setPreset('pop')">Поп</button>
-    <button class="chip" id="pr_metal" onclick="setPreset('metal')">Метал</button>
-    <button class="chip" id="pr_bass" onclick="setPreset('bass')">Бас</button>
+    <button class="chip" id="pr_drive" onclick="setPreset('drive')">Драйв</button>
+    <button class="chip" id="pr_bass" onclick="setPreset('bass')">Бас Буст</button>
+    <button class="chip" id="pr_stage" onclick="setPreset('stage')">Сцена</button>
     <button class="chip" id="pr_club" onclick="setPreset('club')">Клуб</button>
     <button class="chip" id="pr_vocal" onclick="setPreset('vocal')">Вокал</button>
-    <button class="chip" id="pr_classic" onclick="setPreset('classic')">Классика</button>
+    <button class="chip" id="pr_soft" onclick="setPreset('soft')">Мягкий</button>
+    <button class="chip" id="pr_acoustic" onclick="setPreset('acoustic')">Акустика</button>
     <button class="chip" id="pr_flat" onclick="setPreset('flat')">Сброс</button>
   </div>
+
+
   <div class="scroll" id="eqBox" style="gap:11px;padding:4px 2px;"></div>
 </div>
 
@@ -227,19 +229,20 @@ const aud = document.getElementById('aud'), pIcon = document.getElementById('pIc
 const seek = document.getElementById('seek'), vol = document.getElementById('vol'), toast = document.getElementById('toast');
 let tracks = [], idx = 0, shuf = false, rep = 'all', ctx, eqBands = [], analyser, dataArr, tmr, wetL, dryGain;
 
-const FREQS =;
-const FLBLS = ['31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГц', '2 кГц', '4 кГц', '8 кГц', '16 кГц'];
+const FREQS = new Array(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000);
+const FLBLS = new Array('31 Гц', '62 Гц', '125 Гц', '250 Гц', '500 Гц', '1 кГц', '2 кГц', '4 кГц', '8 кГц', '16 кГц');
 const PRESETS = {
-  studio:  { b: [4, 3, 1, -1, -2, 0, 2, 4, 5, 4], space: 0.45 },
-  rock:    { b: [5, 4, 2, -1, -2, 1, 3, 5, 5, 4], space: 0.50 },
-  pop:     { b: [3, 4, 2, 0, -1, 1, 2, 3, 4, 4], space: 0.40 },
-  metal:   { b: [6, 5, 2, -2, -4, -1, 3, 5, 6, 4], space: 0.35 },
-  bass:    { b: [7, 6, 3, 0, -1, 0, 1, 2, 3, 2], space: 0.25 },
-  club:    { b: [6, 5, 2, -1, -2, 0, 2, 4, 5, 5], space: 0.55 },
-  vocal:   { b: [-2, -1, 0, 1, 2, 3, 4, 4, 3, 2], space: 0.30 },
-  classic: { b:, space: 0.50 },
-  flat:    { b:, space: 0 }
+  studio:   { b: new Array(4, 3, 1, -1, -2, 0, 2, 4, 5, 4), space: 0.45 },
+  drive:    { b: new Array(5, 4, 2, -1, -2, 1, 3, 5, 5, 4), space: 0.50 },
+  bass:     { b: new Array(7, 6, 3, 0, -1, 0, 1, 2, 3, 2), space: 0.25 },
+  stage:    { b: new Array(6, 5, 2, -2, -4, -1, 3, 5, 6, 4), space: 0.55 },
+  club:     { b: new Array(6, 5, 2, -1, -2, 0, 2, 4, 5, 5), space: 0.55 },
+  vocal:    { b: new Array(-2, -1, 0, 1, 2, 3, 4, 4, 3, 2), space: 0.30 },
+  soft:     { b: new Array(3, 4, 2, 0, -1, 1, 2, 3, 4, 4), space: 0.40 },
+  acoustic: { b: new Array(2, 1, 0, 1, 0, 1, 2, 3, 4, 4), space: 0.50 },
+  flat:     { b: new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), space: 0 }
 };
+
 
 const msg = (t) => {
   toast.textContent = t; toast.style.display = 'block';
