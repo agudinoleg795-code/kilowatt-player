@@ -334,7 +334,7 @@
 
 <div class="bottom-area">
   <div class="status-title" id="trackTitle">НАЖМИТЕ ☰ → НАЙТИ ИЛИ ФАЙЛЫ</div>
-  <div class="status-sub" id="trackArtist">Studio 360° • Mid/Side & Sub-Punch Engine</div>
+  <div class="status-sub" id="trackArtist">Studio 360° • Deep Velvet Hall & Binaural Flow</div>
 
   <div class="seek-row">
     <span id="curTime">0:00</span>
@@ -423,23 +423,23 @@
       <div class="eq-band"><span>16k</span><input type="range" class="eq-slider" data-idx="9" min="-12" max="12" value="0" step="0.5"><span class="eq-val">0</span></div>
     </div>
     <div class="fx-card">
-      <div class="fx-label"><span>PREAMP · ВХОДНОЙ УРОВЕНЬ</span><span id="preampVal">0.0 dB</span></div>
-      <input type="range" id="preampSlider" min="-12" max="6" value="0" step="0.5">
-      <div style="display:flex; justify-content:space-between; font-size:10px; color:#4ade80; margin-top:4px;">
-        <span>Авто-запас громкости (без перегруза)</span>
-        <span id="headroomVal">0.0 dB</span>
-      </div>
+      <div class="fx-label"><span>BARHAT SUB-BASS & AIR (Глубина)</span><span id="subVal">30%</span></div>
+      <input type="range" id="subSlider" min="0" max="100" value="30">
     </div>
     <div class="fx-card">
-      <div class="fx-label"><span>МАСТЕР-ШИНА · LIMIT -0.8 dBFS</span><span id="limitStatus" style="color:#4ade80;">ЧИСТО</span></div>
-      <div class="meter-bar"><div class="meter-fill" id="meterFill"></div></div>
+      <div class="fx-label"><span>PREAMP · AUTO HEADROOM</span><span id="preampVal">0.0 dB</span></div>
+      <input type="range" id="preampSlider" min="-12" max="6" value="0" step="0.5">
+      <div style="display:flex; justify-content:space-between; font-size:10px; color:#4ade80; margin-top:4px;">
+        <span>Мастер-шина LIMIT -0.8 dBFS</span>
+        <span id="limitStatus">ЧИСТО</span>
+      </div>
     </div>
   </div>
 </div>
 
 <div class="full-page" id="spaceDrawer">
   <div class="page-head">
-    <span>3D ПРОСТРАНСТВО · В ГОЛОВЕ</span>
+    <span>3D ПОГРУЖЕНИЕ · ВОКРУГ ГОЛОВЫ</span>
     <button class="back-btn" id="closeSpace" type="button">← К ПЛЕЕРУ</button>
   </div>
   <div class="page-body">
@@ -447,11 +447,11 @@
     <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:5px;">
       <button class="act-btn" id="spInHead" type="button">В голове</button>
       <button class="act-btn" id="spOrbit" type="button">По кругу</button>
-      <button class="act-btn" id="spHall" type="button">Зал</button>
+      <button class="act-btn" id="spHall" type="button">Космос</button>
       <button class="act-btn" id="spClean" type="button">Чисто</button>
     </div>
     <div class="fx-card">
-      <div class="fx-label"><span>Эффект «Внутри головы» (ITD 0.68ms)</span><span id="inHeadVal">0%</span></div>
+      <div class="fx-label"><span>Эффект «Внутри головы» (ITD 0.65ms)</span><span id="inHeadVal">0%</span></div>
       <input type="range" id="inHeadSlider" min="0" max="100" value="0">
     </div>
     <div class="fx-card">
@@ -459,7 +459,7 @@
       <input type="range" id="panSlider" min="-100" max="100" value="0">
     </div>
     <div class="fx-card">
-      <div class="fx-label"><span>Ширина сцены (Mid/Side + Хорус)</span><span id="widthVal">100%</span></div>
+      <div class="fx-label"><span>Ширина сцены (Чистый Mid/Side)</span><span id="widthVal">100%</span></div>
       <input type="range" id="widthSlider" min="0" max="150" value="100">
     </div>
     <div class="fx-card">
@@ -468,7 +468,7 @@
     </div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
       <div class="fx-card">
-        <div class="fx-label"><span>Глубина зала</span><span id="spaceVal">0%</span></div>
+        <div class="fx-label"><span>Бархатный зал</span><span id="spaceVal">0%</span></div>
         <input type="range" id="spaceSlider" min="0" max="100" value="0">
       </div>
       <div class="fx-card">
@@ -485,7 +485,7 @@
     </div>
   </div>
 </div>
-<audio id="silentAnchor" loop playsinline preload="none" style="display:none;"></audio>
+<audio id="silentAnchor" loop playsinline preload="auto" style="position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;"></audio>
 <script>
 const silentAnchor = document.getElementById('silentAnchor');
 const playBtn = document.getElementById('playBtn');
@@ -522,8 +522,8 @@ let playToken = 0;
 let masterGain = null;
 let preampNode = null;
 let eqFilters = new Array();
-let subPunch = null;
-let presenceFilter = null;
+let subWarmth = null;
+let airSparkle = null;
 let headMaskFilter = null;
 let leftItd = null;
 let rightItd = null;
@@ -531,30 +531,30 @@ let leftGain = null;
 let rightGain = null;
 let midGain = null;
 let sideGain = null;
-let chorusWet = null;
 let echoDelayL = null;
 let echoDelayR = null;
-let echoFb = null;
 let echoWet = null;
-let roomWet = null;
+let hallWet = null;
 let limiter = null;
 let analyser = null;
 
 let sp = { innerHead: 0, pan: 0, width: 100, space: 0, echo: 0, orbit: 0, angle: 0, room: 'booth' };
 let eqGains = new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 let preampDb = 0;
+let subDepth = 30;
 let masterVol = 0.95;
 
 function initSilentWav() {
   try {
     if (silentAnchor.src) return;
-    const buf = new ArrayBuffer(44 + 8820);
+    const samples = 44100;
+    const buf = new ArrayBuffer(44 + samples * 2);
     const view = new DataView(buf);
     const writeStr = function(off, str) {
       for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
     };
     writeStr(0, 'RIFF');
-    view.setUint32(4, 36 + 8820, true);
+    view.setUint32(4, 36 + samples * 2, true);
     writeStr(8, 'WAVE');
     writeStr(12, 'fmt ');
     view.setUint32(16, 16, true);
@@ -565,11 +565,14 @@ function initSilentWav() {
     view.setUint16(32, 2, true);
     view.setUint16(34, 16, true);
     writeStr(36, 'data');
-    view.setUint32(40, 8820, true);
+    view.setUint32(40, samples * 2, true);
+    for (let i = 0; i < samples; i++) {
+      view.setInt16(44 + i * 2, (i % 2 === 0 ? 4 : -4), true);
+    }
     silentAnchor.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    silentAnchor.volume = 0.05;
   } catch (e) {}
 }
-
 function initAudioGraph() {
   initSilentWav();
   if (audioCtx) {
@@ -592,17 +595,15 @@ function initAudioGraph() {
     return flt;
   });
 
-  subPunch = audioCtx.createBiquadFilter();
-  subPunch.type = 'peaking';
-  subPunch.frequency.value = 56;
-  subPunch.Q.value = 1.4;
-  subPunch.gain.value = 3.2;
+  subWarmth = audioCtx.createBiquadFilter();
+  subWarmth.type = 'lowshelf';
+  subWarmth.frequency.value = 72;
+  subWarmth.gain.value = 2.0;
 
-  presenceFilter = audioCtx.createBiquadFilter();
-  presenceFilter.type = 'peaking';
-  presenceFilter.frequency.value = 3400;
-  presenceFilter.Q.value = 1.1;
-  presenceFilter.gain.value = 1.8;
+  airSparkle = audioCtx.createBiquadFilter();
+  airSparkle.type = 'highshelf';
+  airSparkle.frequency.value = 13500;
+  airSparkle.gain.value = 1.8;
 
   headMaskFilter = audioCtx.createBiquadFilter();
   headMaskFilter.type = 'lowpass';
@@ -622,21 +623,8 @@ function initAudioGraph() {
   midGain.gain.value = 1.0;
   sideGain = audioCtx.createGain();
   sideGain.gain.value = 1.0;
-
   const sideInvOut = audioCtx.createGain();
   sideInvOut.gain.value = -1.0;
-
-  const sideChorus = audioCtx.createDelay(0.1);
-  sideChorus.delayTime.value = 0.018;
-  const lfo = audioCtx.createOscillator();
-  lfo.frequency.value = 0.55;
-  const lfoGain = audioCtx.createGain();
-  lfoGain.gain.value = 0.0025;
-  lfo.connect(lfoGain);
-  lfoGain.connect(sideChorus.delayTime);
-  lfo.start();
-  chorusWet = audioCtx.createGain();
-  chorusWet.gain.value = 0.25;
 
   leftItd = audioCtx.createDelay(0.05);
   rightItd = audioCtx.createDelay(0.05);
@@ -645,26 +633,40 @@ function initAudioGraph() {
 
   echoDelayL = audioCtx.createDelay(1.0);
   echoDelayR = audioCtx.createDelay(1.0);
-  echoDelayL.delayTime.value = 0.24;
-  echoDelayR.delayTime.value = 0.36;
-  echoFb = audioCtx.createGain();
-  echoFb.gain.value = 0.30;
+  echoDelayL.delayTime.value = 0.25;
+  echoDelayR.delayTime.value = 0.37;
+  const echoFb = audioCtx.createGain();
+  echoFb.gain.value = 0.26;
   echoWet = audioCtx.createGain();
   echoWet.gain.value = 0;
 
-  const roomDelay = audioCtx.createDelay(0.2);
-  roomDelay.delayTime.value = 0.048;
-  const roomFb = audioCtx.createGain();
-  roomFb.gain.value = 0.42;
-  roomWet = audioCtx.createGain();
-  roomWet.gain.value = 0;
+  // Многоотводный бархатный стерео-зал (4 линии задержки без металлического призвука)
+  const hallMerger = audioCtx.createChannelMerger(2);
+  const hallLp = audioCtx.createBiquadFilter();
+  hallLp.type = 'lowpass';
+  hallLp.frequency.value = 2600;
+  hallWet = audioCtx.createGain();
+  hallWet.gain.value = 0;
+
+  new Array(0.029, 0.043, 0.061, 0.083).forEach(function(t, idx) {
+    const d = audioCtx.createDelay(0.2);
+    d.delayTime.value = t;
+    const fb = audioCtx.createGain();
+    fb.gain.value = 0.48;
+    merger.connect(d);
+    d.connect(fb);
+    fb.connect(d);
+    d.connect(hallMerger, 0, idx % 2);
+  });
+  hallMerger.connect(hallLp);
+  hallLp.connect(hallWet);
 
   limiter = audioCtx.createDynamicsCompressor();
   limiter.threshold.value = -0.8;
-  limiter.knee.value = 5.0;
-  limiter.ratio.value = 14.0;
-  limiter.attack.value = 0.002;
-  limiter.release.value = 0.14;
+  limiter.knee.value = 6.0;
+  limiter.ratio.value = 12.0;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.15;
 
   masterGain = audioCtx.createGain();
   masterGain.gain.value = masterVol;
@@ -674,9 +676,9 @@ function initAudioGraph() {
 
   let node = preampNode;
   eqFilters.forEach(function(f) { node.connect(f); node = f; });
-  node.connect(subPunch);
-  subPunch.connect(presenceFilter);
-  presenceFilter.connect(headMaskFilter);
+  node.connect(subWarmth);
+  subWarmth.connect(airSparkle);
+  airSparkle.connect(headMaskFilter);
 
   headMaskFilter.connect(splitter);
   splitter.connect(midSum, 0);
@@ -687,9 +689,6 @@ function initAudioGraph() {
   splitter.connect(invR, 1);
   invR.connect(sideSum);
   sideSum.connect(sideGain);
-  sideSum.connect(sideChorus);
-  sideChorus.connect(chorusWet);
-  chorusWet.connect(sideGain);
 
   const outL = audioCtx.createGain();
   const outR = audioCtx.createGain();
@@ -708,6 +707,7 @@ function initAudioGraph() {
   rightGain.connect(merger, 0, 1);
 
   merger.connect(limiter);
+  hallWet.connect(limiter);
 
   merger.connect(echoDelayL);
   echoDelayL.connect(echoDelayR);
@@ -716,12 +716,6 @@ function initAudioGraph() {
   echoDelayL.connect(echoWet);
   echoDelayR.connect(echoWet);
   echoWet.connect(limiter);
-
-  merger.connect(roomDelay);
-  roomDelay.connect(roomFb);
-  roomFb.connect(roomDelay);
-  roomDelay.connect(roomWet);
-  roomWet.connect(limiter);
 
   limiter.connect(masterGain);
   masterGain.connect(analyser);
@@ -734,8 +728,10 @@ function applyAudioParams() {
     if (eqFilters[i]) eqFilters[i].gain.value = g;
     if (g > maxBoost) maxBoost = g;
   });
+  subWarmth.gain.value = (subDepth / 100) * 6.5;
+  airSparkle.gain.value = (subDepth / 100) * 5.0;
+
   const autoHr = maxBoost > 0 ? -maxBoost * 0.55 : 0;
-  document.getElementById('headroomVal').textContent = autoHr.toFixed(1) + ' dB';
   const totalDb = preampDb + autoHr;
   preampNode.gain.value = Math.pow(10, totalDb / 20);
 
@@ -743,10 +739,7 @@ function applyAudioParams() {
   const effectivePan = sp.orbit > 0 ? Math.sin(rad) : (sp.pan / 100);
   const rear = sp.orbit > 0 ? Math.max(0, -Math.cos(rad)) : 0;
 
-  const sideRatio = sp.width / 100;
-  sideGain.gain.value = sideRatio;
-  chorusWet.gain.value = Math.max(0, (sideRatio - 0.8) * 0.45);
-  subPunch.gain.value = 2.8 + (sp.innerHead / 100) * 2.5;
+  sideGain.gain.value = sp.width / 100;
 
   const itdSec = (sp.innerHead / 100) * 0.00068 * Math.abs(effectivePan);
   leftItd.delayTime.value = effectivePan > 0 ? itdSec : 0.00001;
@@ -755,27 +748,15 @@ function applyAudioParams() {
   leftGain.gain.value = 1 - Math.max(0, effectivePan) * 0.55;
   rightGain.gain.value = 1 - Math.max(0, -effectivePan) * 0.55;
 
-  const maskFreq = 20000 - (sp.innerHead / 100) * 3500 - rear * 11000;
-  headMaskFilter.frequency.value = Math.max(3500, maskFreq);
+  const maskFreq = 20000 - (sp.innerHead / 100) * 3200 - rear * 10500;
+  headMaskFilter.frequency.value = Math.max(3800, maskFreq);
 
-  echoWet.gain.value = (sp.echo / 60) * 0.45;
-  const roomMult = { booth: 0.2, studio: 0.5, club: 0.75, hall: 1.0, cathedral: 1.35 }[sp.room] || 0.5;
-  roomWet.gain.value = (sp.space / 100) * 0.45 * roomMult;
-}
-
-function setupMediaHandlers() {
-  if ('mediaSession' in navigator) {
-    try {
-      navigator.mediaSession.setActionHandler('play', function() { if (!isPlaying) togglePlay(); });
-      navigator.mediaSession.setActionHandler('pause', function() { if (isPlaying) togglePlay(); });
-      navigator.mediaSession.setActionHandler('previoustrack', playPrev);
-      navigator.mediaSession.setActionHandler('nexttrack', playNext);
-    } catch (e) {}
-  }
+  echoWet.gain.value = (sp.echo / 60) * 0.42;
+  const roomMult = { booth: 0.15, studio: 0.45, club: 0.72, hall: 0.98, cathedral: 1.3 }[sp.room] || 0.45;
+  hallWet.gain.value = (sp.space / 100) * 0.36 * roomMult;
 }
 
 function updateMediaNotification(track) {
-  setupMediaHandlers();
   try {
     if (isPlaying && silentAnchor.src) {
       silentAnchor.play().catch(function() {});
@@ -784,17 +765,34 @@ function updateMediaNotification(track) {
     }
   } catch (e) {}
 
+  const meta = {
+    title: track.title || 'Без названия',
+    artist: track.folder || 'День Напрокат',
+    album: 'День Напрокат',
+    artwork: new Array({ src: 'icon.png', sizes: '512x512', type: 'image/png' })
+  };
+
   if ('mediaSession' in navigator) {
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: track.title || 'Без названия',
-        artist: track.folder || 'День Напрокат',
-        album: 'День Напрокат',
-        artwork: new Array({ src: 'icon.png', sizes: '512x512', type: 'image/png' })
-      });
+      navigator.mediaSession.metadata = new MediaMetadata(meta);
       navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+      navigator.mediaSession.setActionHandler('play', function() { if (!isPlaying) togglePlay(); });
+      navigator.mediaSession.setActionHandler('pause', function() { if (isPlaying) togglePlay(); });
+      navigator.mediaSession.setActionHandler('previoustrack', playPrev);
+      navigator.mediaSession.setActionHandler('nexttrack', playNext);
     } catch (e) {}
   }
+  try {
+    const ms = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession;
+    if (ms) {
+      ms.setMetadata(meta);
+      ms.setPlaybackState({ playbackState: isPlaying ? 'playing' : 'paused' });
+      ms.setActionHandler({ action: 'play' }, function() { if (!isPlaying) togglePlay(); });
+      ms.setActionHandler({ action: 'pause' }, function() { if (isPlaying) togglePlay(); });
+      ms.setActionHandler({ action: 'previoustrack' }, playPrev);
+      ms.setActionHandler({ action: 'nexttrack' }, playNext);
+    }
+  } catch (e) {}
 }
 
 function stopSource() {
@@ -836,6 +834,7 @@ function playTrack(index) {
   trackTitleEl.textContent = track.title;
   trackArtistEl.textContent = 'Загрузка...';
   renderPlaylist();
+  try { silentAnchor.play().catch(function() {}); } catch (e) {}
 
   const loadPromise = track.fileObj
     ? track.fileObj.arrayBuffer()
@@ -988,6 +987,11 @@ document.querySelectorAll('.eq-slider').forEach(function(sl) {
     applyAudioParams(); drawEqCurve();
   };
 });
+document.getElementById('subSlider').oninput = function(e) {
+  subDepth = parseInt(e.target.value, 10);
+  document.getElementById('subVal').textContent = subDepth + '%';
+  applyAudioParams();
+};
 document.getElementById('preampSlider').oninput = function(e) {
   preampDb = parseFloat(e.target.value);
   document.getElementById('preampVal').textContent = (preampDb > 0 ? '+' : '') + preampDb.toFixed(1) + ' dB';
@@ -1011,9 +1015,9 @@ function syncSpaceUI() {
   applyAudioParams(); drawRadar();
 }
 
-document.getElementById('spInHead').onclick = function() { sp = { innerHead: 94, pan: 0, width: 95, space: 30, echo: 14, orbit: 0, angle: 0, room: 'studio' }; syncSpaceUI(); };
-document.getElementById('spOrbit').onclick = function() { sp = { innerHead: 85, pan: 0, width: 115, space: 42, echo: 18, orbit: 45, angle: 0, room: 'hall' }; syncSpaceUI(); };
-document.getElementById('spHall').onclick = function() { sp = { innerHead: 45, pan: 0, width: 125, space: 65, echo: 8, orbit: 0, angle: 0, room: 'cathedral' }; syncSpaceUI(); };
+document.getElementById('spInHead').onclick = function() { sp = { innerHead: 94, pan: 0, width: 115, space: 35, echo: 14, orbit: 0, angle: 0, room: 'studio' }; syncSpaceUI(); };
+document.getElementById('spOrbit').onclick = function() { sp = { innerHead: 88, pan: 0, width: 125, space: 48, echo: 18, orbit: 48, angle: 0, room: 'hall' }; syncSpaceUI(); };
+document.getElementById('spHall').onclick = function() { sp = { innerHead: 55, pan: 0, width: 140, space: 75, echo: 12, orbit: 0, angle: 0, room: 'cathedral' }; syncSpaceUI(); };
 document.getElementById('spClean').onclick = function() { sp = { innerHead: 0, pan: 0, width: 100, space: 0, echo: 0, orbit: 0, angle: 0, room: 'booth' }; syncSpaceUI(); };
 
 document.getElementById('inHeadSlider').oninput = function(e) { sp.innerHead = parseInt(e.target.value, 10); syncSpaceUI(); };
@@ -1072,7 +1076,6 @@ setInterval(function() {
     if (eqDrawer.classList.contains('open') && limiter) {
       const red = limiter.reduction || 0;
       document.getElementById('limitStatus').textContent = red < -0.5 ? 'LIMIT ' + red.toFixed(1) + ' dB' : 'ЧИСТО';
-      document.getElementById('meterFill').style.width = Math.min(100, 45 + Math.abs(red) * 8) + '%';
     }
     if (!listDrawer.classList.contains('open') && !eqDrawer.classList.contains('open') && !spaceDrawer.classList.contains('open') && analyser) {
       const c = document.getElementById('specCanvas'), ctx = c.getContext('2d');
