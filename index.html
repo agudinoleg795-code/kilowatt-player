@@ -589,8 +589,33 @@ function pause() {
 const next = () => tracks.length && load(shuf && tracks.length > 1 ? Math.floor(Math.random() * tracks.length) : idx + 1, true);
 const prev = () => tracks.length && (aud.currentTime > 3 ? aud.currentTime = 0 : load(shuf && tracks.length > 1 ? Math.floor(Math.random() * tracks.length) : idx - 1, true));
 
+function getCapMedia() {
+  return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession;
+}
+
 function setMeta(t) {
   const art = new URL('icon.png', location.href).href;
+  const cm = getCapMedia();
+  if (cm) {
+    try {
+      cm.setMetadata({
+        title: t.title,
+        artist: t.folder || APP_ARTIST,
+        album: APP_ARTIST,
+        artwork: [{ src: art, sizes: '512x512', type: 'image/png' }]
+      });
+      cm.setActionHandler({ action: 'play' }, play);
+      cm.setActionHandler({ action: 'pause' }, pause);
+      cm.setActionHandler({ action: 'previoustrack' }, prev);
+      cm.setActionHandler({ action: 'nexttrack' }, next);
+      cm.setActionHandler({ action: 'seekto' }, (d) => {
+        if (d.seekTime != null && isFinite(aud.duration)) {
+          aud.currentTime = d.seekTime;
+          setState(aud.paused ? 'paused' : 'playing');
+        }
+      });
+    } catch (e) {}
+  }
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: t.title, artist: t.folder || APP_ARTIST, album: APP_ARTIST,
@@ -600,33 +625,29 @@ function setMeta(t) {
     navigator.mediaSession.setActionHandler('pause', pause);
     navigator.mediaSession.setActionHandler('previoustrack', prev);
     navigator.mediaSession.setActionHandler('nexttrack', next);
-    navigator.mediaSession.setActionHandler('seekto', (d) => {
-      if (d.seekTime != null && isFinite(aud.duration)) {
-        aud.currentTime = d.seekTime;
-        setState(aud.paused ? 'paused' : 'playing');
-      }
-    });
-  }
-  if (window.AndroidMedia && window.AndroidMedia.updateNotification) {
-    try { window.AndroidMedia.updateNotification(t.title, t.folder || APP_ARTIST, !aud.paused); } catch (e) {}
   }
 }
 
 function setState(s) {
+  const cm = getCapMedia();
+  if (cm) {
+    try {
+      cm.setPlaybackState({ playbackState: s });
+      if (aud.duration && isFinite(aud.duration)) {
+        cm.setPositionState({
+          duration: aud.duration,
+          playbackRate: aud.playbackRate || 1,
+          position: aud.currentTime || 0
+        });
+      }
+    } catch (e) {}
+  }
   if ('mediaSession' in navigator) {
     navigator.mediaSession.playbackState = s;
-    if (aud.duration && isFinite(aud.duration) && 'setPositionState' in navigator.mediaSession) {
-      try {
-        navigator.mediaSession.setPositionState({
-          duration: aud.duration, playbackRate: aud.playbackRate, position: aud.currentTime
-        });
-      } catch (e) {}
-    }
-  }
-  if (window.AndroidMedia && window.AndroidMedia.setPlayingState) {
-    try { window.AndroidMedia.setPlayingState(s === 'playing'); } catch (e) {}
   }
 }
+
+
 
 document.getElementById('play').onclick = () => aud.paused ? play() : pause();
 document.getElementById('next').onclick = next;
