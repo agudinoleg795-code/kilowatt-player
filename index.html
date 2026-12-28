@@ -501,7 +501,7 @@
     <!-- ЭКРАН 1: ГЛАВНЫЙ ПЛЕЕР -->
     <div id="screenPlayer" class="screen active">
         <div class="cover-wrap">
-            <img id="coverImg" class="cover-img" src="logo.png" alt="День Напрокат" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://w3.org viewBox=%220 0 200 200%22><circle cx=%22100%22 cy=%22100%22 r=%2295%22 fill=%22%23180808%22 stroke=%22%23ff3b1d%22 stroke-width=%224%22/><text x=%2250%25%22 y=%2246%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23ffffff%22 font-family=%22sans-serif%22 font-weight=%22900%22 font-size=%2224%22>ДЕНЬ</text><text x=%2250%25%22 y=%2260%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23ff3b1d%22 font-family=%22sans-serif%22 font-weight=%22900%22 font-size=%2222%22>НАПРОКАТ</text></svg>'">
+            <img id="coverImg" class="cover-img" src="icon.png" alt="День Напрокат" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://w3.org viewBox=%220 0 200 200%22><circle cx=%22100%22 cy=%22100%22 r=%2295%22 fill=%22%23180808%22 stroke=%22%23ff3b1d%22 stroke-width=%224%22/><text x=%2250%25%22 y=%2246%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23ffffff%22 font-family=%22sans-serif%22 font-weight=%22900%22 font-size=%2224%22>ДЕНЬ</text><text x=%2250%25%22 y=%2260%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23ff3b1d%22 font-family=%22sans-serif%22 font-weight=%22900%22 font-size=%2222%22>НАПРОКАТ</text></svg>'">
         </div>
 
         <div>
@@ -694,14 +694,16 @@
         let masterGain, limiterNode;
         let audioInitialized = false;
 
-        const eqFreqs =;
-        const eqLabels = ['60Hz', '230Hz', '910Hz', '3.6kHz', '14kHz'];
+        const eqFreqs = new Array(60, 230, 910, 3600, 14000);
+        const eqLabels = new Array('60Hz', '230Hz', '910Hz', '3.6kHz', '14kHz');
         const eqPresets = {
-            flat:,
-            rock: [4.5, 2, -1.5, 3, 4.5],
-            bass: [6, 3.5, 0, 0, 1],
-            vocal: [-1.5, 1, 4, 3.5, 1.5]
+            flat: new Array(0, 0, 0, 0, 0),
+            rock: new Array(4.5, 2, -1.5, 3, 4.5),
+            bass: new Array(6, 3.5, 0, 0, 1),
+            vocal: new Array(-1.5, 1, 4, 3.5, 1.5)
         };
+        
+        
 
         function initAudioEngine() {
             if (audioInitialized) return;
