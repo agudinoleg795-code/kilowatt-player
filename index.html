@@ -594,15 +594,13 @@ function getCapMedia() {
 }
 
 function setMeta(t) {
-  const art = new URL('icon.png', location.href).href;
   const cm = getCapMedia();
   if (cm) {
     try {
       cm.setMetadata({
         title: t.title,
         artist: t.folder || APP_ARTIST,
-        album: APP_ARTIST,
-        artwork: new Array({ src: art, sizes: '512x512', type: 'image/png' })
+        album: APP_ARTIST
       });
       cm.setActionHandler({ action: 'play' }, play);
       cm.setActionHandler({ action: 'pause' }, pause);
@@ -618,8 +616,7 @@ function setMeta(t) {
   }
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: t.title, artist: t.folder || APP_ARTIST, album: APP_ARTIST,
-      artwork: new Array({ src: art, sizes: '512x512', type: 'image/png' })
+      title: t.title, artist: t.folder || APP_ARTIST, album: APP_ARTIST
     });
     navigator.mediaSession.setActionHandler('play', play);
     navigator.mediaSession.setActionHandler('pause', pause);
@@ -627,6 +624,7 @@ function setMeta(t) {
     navigator.mediaSession.setActionHandler('nexttrack', next);
   }
 }
+
 
 function setState(s) {
   const cm = getCapMedia();
