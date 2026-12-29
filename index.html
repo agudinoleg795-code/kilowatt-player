@@ -281,7 +281,7 @@
 
 <div class="bottom-area">
   <div class="status-title" id="trackTitle">НАЖМИТЕ ☰ → НАЙТИ ИЛИ ФАЙЛЫ</div>
-  <div class="status-sub" id="trackArtist">Studio 360° • Rear HRTF & Smooth Orbit</div>
+  <div class="status-sub" id="trackArtist">Studio 360° • Pure Crystal HRTF Binaural</div>
 
   <div class="seek-row">
     <span id="curTime">0:00</span>
@@ -369,7 +369,7 @@
       <div class="eq-band"><span>16k</span><input type="range" class="eq-slider" data-idx="9" min="-12" max="12" value="0" step="0.5"><span class="eq-val">0</span></div>
     </div>
     <div class="fx-card">
-      <div class="fx-label"><span>BARHAT SUB-BASS (Мягкий саб без резкости)</span><span id="subVal">25%</span></div>
+      <div class="fx-label"><span>BARHAT SUB-BASS (Чистый плотный низ)</span><span id="subVal">25%</span></div>
       <input type="range" id="subSlider" min="0" max="100" value="25">
     </div>
     <div class="fx-card">
@@ -385,7 +385,7 @@
 
 <div class="full-page" id="spaceDrawer">
   <div class="page-head">
-    <span>3D ПОГРУЖЕНИЕ · ВОКРУГ ГОЛОВЫ</span>
+    <span>3D HRTF · ПОЛЁТ ВОКРУГ ГОЛОВЫ</span>
     <button class="back-btn" id="closeSpace" type="button">← К ПЛЕЕРУ</button>
   </div>
   <div class="page-body">
@@ -397,7 +397,7 @@
       <button class="act-btn" id="spClean" type="button">Чисто</button>
     </div>
     <div class="fx-card">
-      <div class="fx-label"><span>Эффект «Внутри головы» (Binaural)</span><span id="inHeadVal">0%</span></div>
+      <div class="fx-label"><span>Глубина 3D HRTF (Вокруг головы)</span><span id="inHeadVal">0%</span></div>
       <input type="range" id="inHeadSlider" min="0" max="100" value="0">
     </div>
     <div class="fx-card">
@@ -405,11 +405,11 @@
       <input type="range" id="panSlider" min="-100" max="100" value="0">
     </div>
     <div class="fx-card">
-      <div class="fx-label"><span>Ширина сцены (Вокал в фокусе)</span><span id="widthVal">100%</span></div>
+      <div class="fx-label"><span>Ширина сцены (Чистый Mid/Side)</span><span id="widthVal">100%</span></div>
       <input type="range" id="widthSlider" min="0" max="155" value="100">
     </div>
     <div class="fx-card">
-      <div class="fx-label"><span>Звук летает вокруг головы</span><span id="orbitVal">ВЫКЛ</span></div>
+      <div class="fx-label"><span>Скорость вращения 360°</span><span id="orbitVal">ВЫКЛ</span></div>
       <input type="range" id="orbitSlider" min="0" max="100" value="0">
     </div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
@@ -469,13 +469,12 @@ let masterGain = null;
 let preampNode = null;
 let eqFilters = new Array();
 let subWarmth = null;
-let headMaskFilter = null;
-let leftItd = null;
-let rightItd = null;
-let leftGain = null;
-let rightGain = null;
 let midGain = null;
 let sideGain = null;
+let dryGain = null;
+let hrtfGain = null;
+let pannerL = null;
+let pannerR = null;
 let echoDelayL = null;
 let echoDelayR = null;
 let echoWet = null;
@@ -543,16 +542,6 @@ function initAudioGraph() {
   subWarmth.frequency.value = 68;
   subWarmth.gain.value = 1.5;
 
-  window.rearNotch = audioCtx.createBiquadFilter();
-  window.rearNotch.type = 'peaking';
-  window.rearNotch.frequency.value = 8000;
-  window.rearNotch.Q.value = 3.2;
-  window.rearNotch.gain.value = 0;
-
-  headMaskFilter = audioCtx.createBiquadFilter();
-  headMaskFilter.type = 'lowpass';
-  headMaskFilter.frequency.value = 20000;
-
   const splitter = audioCtx.createChannelSplitter(2);
   const merger = audioCtx.createChannelMerger(2);
 
@@ -564,20 +553,27 @@ function initAudioGraph() {
   sideGain = audioCtx.createGain(); sideGain.gain.value = 1.0;
   const sideInvOut = audioCtx.createGain(); sideInvOut.gain.value = -1.0;
 
-  window.crossFeedL = audioCtx.createGain(); window.crossFeedR = audioCtx.createGain();
-  window.crossFeedL.gain.value = 0; window.crossFeedR.gain.value = 0;
-  const crossDelay = audioCtx.createDelay(0.05); crossDelay.delayTime.value = 0.00045;
+  dryGain = audioCtx.createGain(); dryGain.gain.value = 1.0;
+  hrtfGain = audioCtx.createGain(); hrtfGain.gain.value = 0.0;
 
-  leftItd = audioCtx.createDelay(0.05); rightItd = audioCtx.createDelay(0.05);
-  leftGain = audioCtx.createGain(); rightGain = audioCtx.createGain();
+  // Настоящий бинауральный 3D-движок HRTF (чистый звук без фазовой грязи)
+  pannerL = audioCtx.createPanner();
+  pannerR = audioCtx.createPanner();
+  [pannerL, pannerR].forEach(function(p) {
+    p.panningModel = 'HRTF';
+    p.distanceModel = 'inverse';
+    p.refDistance = 1;
+    p.maxDistance = 10;
+    p.rolloffFactor = 0.35;
+  });
 
   echoDelayL = audioCtx.createDelay(1.0); echoDelayR = audioCtx.createDelay(1.0);
   echoDelayL.delayTime.value = 0.26; echoDelayR.delayTime.value = 0.39;
-  const echoFb = audioCtx.createGain(); echoFb.gain.value = 0.25;
+  const echoFb = audioCtx.createGain(); echoFb.gain.value = 0.24;
   echoWet = audioCtx.createGain(); echoWet.gain.value = 0;
 
   const hallMerger = audioCtx.createChannelMerger(2);
-  const hallLp = audioCtx.createBiquadFilter(); hallLp.type = 'lowpass'; hallLp.frequency.value = 2100;
+  const hallLp = audioCtx.createBiquadFilter(); hallLp.type = 'lowpass'; hallLp.frequency.value = 2400;
   hallWet = audioCtx.createGain(); hallWet.gain.value = 0;
 
   new Array(0.031, 0.047, 0.067).forEach(function(t, idx) {
@@ -595,9 +591,9 @@ function initAudioGraph() {
 
   let node = preampNode;
   eqFilters.forEach(function(f) { node.connect(f); node = f; });
-  node.connect(subWarmth); subWarmth.connect(window.rearNotch); window.rearNotch.connect(headMaskFilter);
+  node.connect(subWarmth);
 
-  headMaskFilter.connect(splitter);
+  subWarmth.connect(splitter);
   splitter.connect(midSum, 0); splitter.connect(midSum, 1); midSum.connect(midGain);
   splitter.connect(sideSum, 0); splitter.connect(invR, 1); invR.connect(sideSum); sideSum.connect(sideGain);
 
@@ -605,14 +601,21 @@ function initAudioGraph() {
   midGain.connect(outL); sideGain.connect(outL);
   midGain.connect(outR); sideGain.connect(sideInvOut); sideInvOut.connect(outR);
 
-  outL.connect(crossDelay); crossDelay.connect(window.crossFeedR); window.crossFeedR.connect(rightItd);
-  outR.connect(crossDelay); crossDelay.connect(window.crossFeedL); window.crossFeedL.connect(leftItd);
-  outL.connect(leftItd); leftItd.connect(leftGain); leftGain.connect(merger, 0, 0);
-  outR.connect(rightItd); rightItd.connect(rightGain); rightGain.connect(merger, 0, 1);
+  outL.connect(merger, 0, 0);
+  outR.connect(merger, 0, 1);
+  merger.connect(dryGain);
+  dryGain.connect(limiter);
 
-  merger.connect(limiter); hallWet.connect(limiter);
+  outL.connect(pannerL);
+  outR.connect(pannerR);
+  pannerL.connect(hrtfGain);
+  pannerR.connect(hrtfGain);
+  hrtfGain.connect(limiter);
+
+  hallWet.connect(limiter);
   merger.connect(echoDelayL); echoDelayL.connect(echoDelayR); echoDelayR.connect(echoFb); echoFb.connect(echoDelayL);
   echoDelayL.connect(echoWet); echoDelayR.connect(echoWet); echoWet.connect(limiter);
+
   limiter.connect(masterGain); masterGain.connect(analyser); analyser.connect(audioCtx.destination);
 }
 function applyAudioParams() {
@@ -625,34 +628,35 @@ function applyAudioParams() {
   const autoHr = maxBoost > 0 ? -maxBoost * 0.55 : 0;
   preampNode.gain.setTargetAtTime(Math.pow(10, (preampDb + autoHr) / 20), now, 0.02);
 
-  const rad = (sp.angle * Math.PI) / 180;
-  const effectivePan = sp.orbit > 0 ? Math.sin(rad) * 0.78 : (sp.pan / 100);
-  const rear = sp.orbit > 0 ? Math.max(0, -Math.cos(rad)) : (Math.abs(sp.angle) > 90 ? (Math.abs(sp.angle) - 90) / 90 : 0);
-
-  const inHeadNorm = sp.innerHead / 100;
   const widthRatio = sp.width / 100;
-  midGain.gain.setTargetAtTime((1.0 + Math.max(0, widthRatio - 1.0) * 0.42) * (1 - rear * 0.16), now, 0.03);
-  sideGain.gain.setTargetAtTime(widthRatio + inHeadNorm * 0.18 + rear * 0.32, now, 0.03);
+  midGain.gain.setTargetAtTime(1.0 + Math.max(0, widthRatio - 1.0) * 0.42, now, 0.03);
+  sideGain.gain.setTargetAtTime(widthRatio, now, 0.03);
 
-  if (window.rearNotch) window.rearNotch.gain.setTargetAtTime(-rear * 9.5, now, 0.03);
-  if (window.crossFeedL) window.crossFeedL.gain.setTargetAtTime(-inHeadNorm * 0.22 - rear * 0.12, now, 0.03);
-  if (window.crossFeedR) window.crossFeedR.gain.setTargetAtTime(-inHeadNorm * 0.22 - rear * 0.12, now, 0.03);
+  const is3dActive = sp.innerHead > 0 || sp.orbit > 0 || Math.abs(sp.pan) > 2;
+  const wetMix = is3dActive ? Math.max(sp.innerHead / 100, sp.orbit > 0 ? 1.0 : Math.abs(sp.pan) / 100) : 0;
+  dryGain.gain.setTargetAtTime(1 - wetMix * 0.88, now, 0.03);
+  hrtfGain.gain.setTargetAtTime(wetMix * 1.18, now, 0.03);
 
-  const baseItd = inHeadNorm * 0.00038;
-  const panItd = (sp.orbit > 0 ? 0.00092 : inHeadNorm * 0.00068) * Math.abs(effectivePan);
-  leftItd.delayTime.setTargetAtTime(effectivePan > 0 ? (baseItd + panItd) : 0.00001, now, 0.025);
-  rightItd.delayTime.setTargetAtTime(effectivePan <= 0 ? (baseItd + panItd) : 0.00001, now, 0.025);
+  const centerDeg = sp.orbit > 0 ? sp.angle : (sp.pan * 0.9);
+  const spreadDeg = 38 + (sp.width / 155) * 44;
+  const radL = ((centerDeg - spreadDeg) * Math.PI) / 180;
+  const radR = ((centerDeg + spreadDeg) * Math.PI) / 180;
+  const radius = 1.35;
+  const elev = sp.orbit > 0 ? 0.32 : 0.08;
 
-  const panDrop = sp.orbit > 0 ? 0.26 : 0.52;
-  leftGain.gain.setTargetAtTime(1 - Math.max(0, effectivePan) * panDrop, now, 0.025);
-  rightGain.gain.setTargetAtTime(1 - Math.max(0, -effectivePan) * panDrop, now, 0.025);
+  if (pannerL && pannerR) {
+    pannerL.positionX.setTargetAtTime(Math.sin(radL) * radius, now, 0.03);
+    pannerL.positionZ.setTargetAtTime(-Math.cos(radL) * radius, now, 0.03);
+    pannerL.positionY.setTargetAtTime(Math.sin(radL * 2) * elev, now, 0.03);
 
-  const maskFreq = 20000 - inHeadNorm * 2200 - rear * 7800;
-  headMaskFilter.frequency.setTargetAtTime(Math.max(4800, maskFreq), now, 0.03);
+    pannerR.positionX.setTargetAtTime(Math.sin(radR) * radius, now, 0.03);
+    pannerR.positionZ.setTargetAtTime(-Math.cos(radR) * radius, now, 0.03);
+    pannerR.positionY.setTargetAtTime(Math.sin(radR * 2) * elev, now, 0.03);
+  }
 
   echoWet.gain.setTargetAtTime((sp.echo / 60) * 0.35, now, 0.03);
   const roomMult = { booth: 0.15, studio: 0.42, club: 0.68, hall: 0.9, cathedral: 1.15 }[sp.room] || 0.42;
-  hallWet.gain.setTargetAtTime((sp.space / 100) * 0.26 * roomMult + rear * 0.08, now, 0.03);
+  hallWet.gain.setTargetAtTime((sp.space / 100) * 0.25 * roomMult, now, 0.03);
 }
 
 function updateMediaNotification(track) {
@@ -928,9 +932,9 @@ function syncSpaceUI() {
   applyAudioParams(); drawRadar();
 }
 
-document.getElementById('spInHead').onclick = function() { sp = { innerHead: 95, pan: 0, width: 122, space: 28, echo: 10, orbit: 0, angle: 0, room: 'studio' }; syncSpaceUI(); };
-document.getElementById('spOrbit').onclick = function() { sp = { innerHead: 90, pan: 0, width: 128, space: 35, echo: 14, orbit: 50, angle: 0, room: 'hall' }; syncSpaceUI(); };
-document.getElementById('spHall').onclick = function() { sp = { innerHead: 65, pan: 0, width: 140, space: 48, echo: 12, orbit: 0, angle: 0, room: 'cathedral' }; syncSpaceUI(); };
+document.getElementById('spInHead').onclick = function() { sp = { innerHead: 95, pan: 0, width: 120, space: 22, echo: 8, orbit: 0, angle: 0, room: 'studio' }; syncSpaceUI(); };
+document.getElementById('spOrbit').onclick = function() { sp = { innerHead: 95, pan: 0, width: 125, space: 28, echo: 10, orbit: 52, angle: 0, room: 'hall' }; syncSpaceUI(); };
+document.getElementById('spHall').onclick = function() { sp = { innerHead: 65, pan: 0, width: 138, space: 46, echo: 12, orbit: 0, angle: 0, room: 'cathedral' }; syncSpaceUI(); };
 document.getElementById('spClean').onclick = function() { sp = { innerHead: 0, pan: 0, width: 100, space: 0, echo: 0, orbit: 0, angle: 0, room: 'booth' }; syncSpaceUI(); };
 
 document.getElementById('inHeadSlider').oninput = function(e) { sp.innerHead = parseInt(e.target.value, 10); syncSpaceUI(); };
