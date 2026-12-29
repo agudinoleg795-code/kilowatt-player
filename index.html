@@ -639,12 +639,12 @@ function applyAudioParams() {
   });
   subWarmth.gain.setTargetAtTime(subDepth > 0 ? (subDepth / 100) * 4.0 : 0, now, 0.02);
 
-  const autoHr = maxBoost > 0 ? -maxBoost * 0.5 : 0;
-  preampNode.gain.setTargetAtTime(Math.pow(10, (preampDb + autoHr) / 20), now, 0.02);
+  const is3dOrWidth = sp.innerHead > 0 || sp.orbit > 0 || Math.abs(sp.pan) >= 2 || sp.width !== 100 || sp.space > 0 || sp.echo > 0;
+  const isClean = !eqActive && subDepth === 0 && Math.abs(preampDb) < 0.05 && !is3dOrWidth;
 
-  const isClean = !eqActive && subDepth === 0 && Math.abs(preampDb) < 0.05 &&
-    sp.innerHead === 0 && sp.orbit === 0 && Math.abs(sp.pan) < 2 &&
-    sp.width === 100 && sp.space === 0 && sp.echo === 0;
+  // Запас -2.8 дБ при включении 3D/ширины — ни один пик гитар и вокала не заденет лимитер
+  const autoHr = (maxBoost > 0 ? -maxBoost * 0.55 : 0) + (is3dOrWidth ? -2.8 : 0);
+  preampNode.gain.setTargetAtTime(Math.pow(10, (preampDb + autoHr) / 20), now, 0.02);
 
   if (window.pureBypassGain && window.dspBusGain) {
     window.pureBypassGain.gain.setTargetAtTime(isClean ? 1.0 : 0.0, now, 0.025);
@@ -652,7 +652,7 @@ function applyAudioParams() {
   }
 
   const widthRatio = sp.width / 100;
-  midGain.gain.setTargetAtTime(1.0 + Math.max(0, widthRatio - 1.0) * 0.3, now, 0.03);
+  midGain.gain.setTargetAtTime(1.0 + Math.max(0, widthRatio - 1.0) * 0.25, now, 0.03);
   sideGain.gain.setTargetAtTime(widthRatio, now, 0.03);
 
   const rad = (sp.angle * Math.PI) / 180;
@@ -660,32 +660,31 @@ function applyAudioParams() {
   const rear = sp.orbit > 0 ? Math.max(0, -Math.cos(rad)) : 0;
   const inHeadNorm = sp.innerHead / 100;
 
-  // Усиленный бинауральный сдвиг времени (до 0.95 мс) — мозг чётко слышит движение вокруг черепа
-  const baseItd = inHeadNorm * 0.00034;
-  const panItd = (sp.orbit > 0 ? 0.00095 : inHeadNorm * 0.00072) * Math.abs(effectivePan);
+  const baseItd = inHeadNorm * 0.00032;
+  const panItd = (sp.orbit > 0 ? 0.00095 : inHeadNorm * 0.0007) * Math.abs(effectivePan);
   if (window.leftItd && window.rightItd) {
     window.leftItd.delayTime.setTargetAtTime(effectivePan > 0 ? (baseItd + panItd) : 0.00001, now, 0.02);
     window.rightItd.delayTime.setTargetAtTime(effectivePan <= 0 ? (baseItd + panItd) : 0.00001, now, 0.02);
   }
 
-  // Акустическая тень головы на дальнем ухе + затылочная тень (без мыльного lowpass)
   if (window.leftEarFilter && window.rightEarFilter) {
-    const shadowL = -Math.max(0, effectivePan) * 5.5 - rear * 4.5;
-    const shadowR = -Math.max(0, -effectivePan) * 5.5 - rear * 4.5;
+    const shadowL = -Math.max(0, effectivePan) * 5.0 - rear * 4.0;
+    const shadowR = -Math.max(0, -effectivePan) * 5.0 - rear * 4.0;
     window.leftEarFilter.gain.setTargetAtTime(shadowL, now, 0.025);
     window.rightEarFilter.gain.setTargetAtTime(shadowR, now, 0.025);
   }
 
-  const panDrop = sp.orbit > 0 ? 0.32 : 0.55;
+  const panDrop = sp.orbit > 0 ? 0.3 : 0.55;
   if (window.leftGain && window.rightGain) {
     window.leftGain.gain.setTargetAtTime(1 - Math.max(0, effectivePan) * panDrop, now, 0.02);
     window.rightGain.gain.setTargetAtTime(1 - Math.max(0, -effectivePan) * panDrop, now, 0.02);
   }
 
-  echoWet.gain.setTargetAtTime((sp.echo / 60) * 0.3, now, 0.03);
-  const roomMult = { booth: 0.15, studio: 0.42, club: 0.68, hall: 0.9, cathedral: 1.15 }[sp.room] || 0.42;
-  hallWet.gain.setTargetAtTime((sp.space / 100) * 0.22 * roomMult, now, 0.03);
+  echoWet.gain.setTargetAtTime((sp.echo / 60) * 0.25, now, 0.03);
+  const roomMult = { booth: 0.15, studio: 0.4, club: 0.65, hall: 0.85, cathedral: 1.1 }[sp.room] || 0.4;
+  hallWet.gain.setTargetAtTime((sp.space / 100) * 0.18 * roomMult, now, 0.03);
 }
+
 
 function updateMediaNotification(track) {
   try {
@@ -962,9 +961,9 @@ function syncSpaceUI() {
   applyAudioParams(); drawRadar();
 }
 
-document.getElementById('spInHead').onclick = function() { sp = { innerHead: 95, pan: 0, width: 120, space: 22, echo: 8, orbit: 0, angle: 0, room: 'studio' }; syncSpaceUI(); };
-document.getElementById('spOrbit').onclick = function() { sp = { innerHead: 90, pan: 0, width: 125, space: 28, echo: 10, orbit: 50, angle: 0, room: 'hall' }; syncSpaceUI(); };
-document.getElementById('spHall').onclick = function() { sp = { innerHead: 65, pan: 0, width: 138, space: 46, echo: 12, orbit: 0, angle: 0, room: 'cathedral' }; syncSpaceUI(); };
+document.getElementById('spInHead').onclick = function() { sp = { innerHead: 95, pan: 0, width: 112, space: 0, echo: 0, orbit: 0, angle: 0, room: 'studio' }; syncSpaceUI(); };
+document.getElementById('spOrbit').onclick = function() { sp = { innerHead: 95, pan: 0, width: 112, space: 0, echo: 0, orbit: 52, angle: 0, room: 'studio' }; syncSpaceUI(); };
+document.getElementById('spHall').onclick = function() { sp = { innerHead: 60, pan: 0, width: 126, space: 36, echo: 8, orbit: 0, angle: 0, room: 'cathedral' }; syncSpaceUI(); };
 document.getElementById('spClean').onclick = function() { sp = { innerHead: 0, pan: 0, width: 100, space: 0, echo: 0, orbit: 0, angle: 0, room: 'booth' }; syncSpaceUI(); };
 
 document.getElementById('inHeadSlider').oninput = function(e) { sp.innerHead = parseInt(e.target.value, 10); syncSpaceUI(); };
