@@ -20,10 +20,11 @@
     overflow: hidden;
     background-color: var(--bg);
     background-image:
-      linear-gradient(180deg, rgba(7,4,4,0.12) 0%, rgba(7,4,4,0.75) 55%, rgba(5,3,3,0.98) 100%),
+      linear-gradient(180deg, rgba(7,4,4,0.08) 0%, rgba(7,4,4,0.74) 55%, rgba(5,3,3,0.98) 100%),
       url('bg2.jpg'), url('list.webp');
-    background-size: cover;
-    background-position: center top;
+    background-size: 104% auto;
+    background-position: 46% 18px;
+    background-repeat: no-repeat;
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     display: flex;
@@ -280,7 +281,7 @@
 
 <div class="bottom-area">
   <div class="status-title" id="trackTitle">НАЖМИТЕ ☰ → НАЙТИ ИЛИ ФАЙЛЫ</div>
-  <div class="status-sub" id="trackArtist">Studio 360° • Deep Cosmic & In-Head DSP</div>
+  <div class="status-sub" id="trackArtist">Studio 360° • Balanced Vocal & Warm Space</div>
 
   <div class="seek-row">
     <span id="curTime">0:00</span>
@@ -326,7 +327,6 @@
 </div>
 
 <input type="file" id="filePicker" accept="audio/*" multiple style="display:none;">
-
 <div class="full-page" id="listDrawer">
   <div class="page-head">
     <span>ПЛЕЙЛИСТ (<span id="trackCount">0</span>)</span>
@@ -369,8 +369,8 @@
       <div class="eq-band"><span>16k</span><input type="range" class="eq-slider" data-idx="9" min="-12" max="12" value="0" step="0.5"><span class="eq-val">0</span></div>
     </div>
     <div class="fx-card">
-      <div class="fx-label"><span>BARHAT SUB-BASS & AIR (Глубина)</span><span id="subVal">30%</span></div>
-      <input type="range" id="subSlider" min="0" max="100" value="30">
+      <div class="fx-label"><span>BARHAT SUB-BASS (Мягкий саб без резкости)</span><span id="subVal">25%</span></div>
+      <input type="range" id="subSlider" min="0" max="100" value="25">
     </div>
     <div class="fx-card">
       <div class="fx-label"><span>PREAMP · AUTO HEADROOM</span><span id="preampVal">0.0 dB</span></div>
@@ -405,8 +405,8 @@
       <input type="range" id="panSlider" min="-100" max="100" value="0">
     </div>
     <div class="fx-card">
-      <div class="fx-label"><span>Ширина сцены (Cosmic Mid/Side)</span><span id="widthVal">100%</span></div>
-      <input type="range" id="widthSlider" min="0" max="200" value="100">
+      <div class="fx-label"><span>Ширина сцены (Вокал в фокусе)</span><span id="widthVal">100%</span></div>
+      <input type="range" id="widthSlider" min="0" max="155" value="100">
     </div>
     <div class="fx-card">
       <div class="fx-label"><span>Звук летает вокруг головы</span><span id="orbitVal">ВЫКЛ</span></div>
@@ -469,7 +469,6 @@ let masterGain = null;
 let preampNode = null;
 let eqFilters = new Array();
 let subWarmth = null;
-let airSparkle = null;
 let headMaskFilter = null;
 let leftItd = null;
 let rightItd = null;
@@ -487,7 +486,7 @@ let analyser = null;
 let sp = { innerHead: 0, pan: 0, width: 100, space: 0, echo: 0, orbit: 0, angle: 0, room: 'booth' };
 let eqGains = new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 let preampDb = 0;
-let subDepth = 30;
+let subDepth = 25;
 let masterVol = 0.95;
 
 function initSilentWav() {
@@ -536,26 +535,15 @@ function initAudioGraph() {
     const flt = audioCtx.createBiquadFilter();
     flt.type = i === 0 ? 'lowshelf' : (i === freqs.length - 1 ? 'highshelf' : 'peaking');
     flt.frequency.value = f;
-    flt.Q.value = 1.2;
+    flt.Q.value = 1.15;
     flt.gain.value = 0;
     return flt;
   });
 
   subWarmth = audioCtx.createBiquadFilter();
   subWarmth.type = 'lowshelf';
-  subWarmth.frequency.value = 72;
-  subWarmth.gain.value = 2.0;
-
-  airSparkle = audioCtx.createBiquadFilter();
-  airSparkle.type = 'highshelf';
-  airSparkle.frequency.value = 13500;
-  airSparkle.gain.value = 1.8;
-
-  window.pinnaPeak = audioCtx.createBiquadFilter();
-  window.pinnaPeak.type = 'peaking';
-  window.pinnaPeak.frequency.value = 7200;
-  window.pinnaPeak.Q.value = 2.2;
-  window.pinnaPeak.gain.value = 0;
+  subWarmth.frequency.value = 68;
+  subWarmth.gain.value = 1.5;
 
   headMaskFilter = audioCtx.createBiquadFilter();
   headMaskFilter.type = 'lowpass';
@@ -583,7 +571,7 @@ function initAudioGraph() {
   window.crossFeedL.gain.value = 0;
   window.crossFeedR.gain.value = 0;
   const crossDelay = audioCtx.createDelay(0.05);
-  crossDelay.delayTime.value = 0.00048;
+  crossDelay.delayTime.value = 0.00045;
 
   leftItd = audioCtx.createDelay(0.05);
   rightItd = audioCtx.createDelay(0.05);
@@ -595,14 +583,14 @@ function initAudioGraph() {
   echoDelayL.delayTime.value = 0.26;
   echoDelayR.delayTime.value = 0.39;
   const echoFb = audioCtx.createGain();
-  echoFb.gain.value = 0.28;
+  echoFb.gain.value = 0.25;
   echoWet = audioCtx.createGain();
   echoWet.gain.value = 0;
 
   const hallMerger = audioCtx.createChannelMerger(2);
   const hallLp = audioCtx.createBiquadFilter();
   hallLp.type = 'lowpass';
-  hallLp.frequency.value = 3400;
+  hallLp.frequency.value = 2100;
   hallWet = audioCtx.createGain();
   hallWet.gain.value = 0;
 
@@ -610,7 +598,7 @@ function initAudioGraph() {
     const d = audioCtx.createDelay(0.25);
     d.delayTime.value = t;
     const fb = audioCtx.createGain();
-    fb.gain.value = 0.54;
+    fb.gain.value = 0.46;
     merger.connect(d);
     d.connect(fb);
     fb.connect(d);
@@ -636,9 +624,7 @@ function initAudioGraph() {
   let node = preampNode;
   eqFilters.forEach(function(f) { node.connect(f); node = f; });
   node.connect(subWarmth);
-  subWarmth.connect(airSparkle);
-  airSparkle.connect(window.pinnaPeak);
-  window.pinnaPeak.connect(headMaskFilter);
+  subWarmth.connect(headMaskFilter);
 
   headMaskFilter.connect(splitter);
   splitter.connect(midSum, 0);
@@ -696,8 +682,7 @@ function applyAudioParams() {
     if (eqFilters[i]) eqFilters[i].gain.value = g;
     if (g > maxBoost) maxBoost = g;
   });
-  subWarmth.gain.value = (subDepth / 100) * 6.5;
-  airSparkle.gain.value = (subDepth / 100) * 5.0;
+  subWarmth.gain.value = (subDepth / 100) * 6.0;
 
   const autoHr = maxBoost > 0 ? -maxBoost * 0.55 : 0;
   const totalDb = preampDb + autoHr;
@@ -708,25 +693,28 @@ function applyAudioParams() {
   const rear = sp.orbit > 0 ? Math.max(0, -Math.cos(rad)) : 0;
 
   const inHeadNorm = sp.innerHead / 100;
-  sideGain.gain.value = (sp.width / 100) + inHeadNorm * 0.35;
-  if (window.pinnaPeak) window.pinnaPeak.gain.value = inHeadNorm * 4.5;
-  if (window.crossFeedL) window.crossFeedL.gain.value = -inHeadNorm * 0.28;
-  if (window.crossFeedR) window.crossFeedR.gain.value = -inHeadNorm * 0.28;
+  const widthRatio = sp.width / 100;
+  // Умная поддержка центра (Mid): вокал всегда остаётся на переднем плане и не тонет в гитарах
+  midGain.gain.value = 1.0 + Math.max(0, widthRatio - 1.0) * 0.42;
+  sideGain.gain.value = widthRatio + inHeadNorm * 0.18;
 
-  const baseItd = inHeadNorm * 0.00038;
-  const panItd = inHeadNorm * 0.00072 * Math.abs(effectivePan);
+  if (window.crossFeedL) window.crossFeedL.gain.value = -inHeadNorm * 0.22;
+  if (window.crossFeedR) window.crossFeedR.gain.value = -inHeadNorm * 0.22;
+
+  const baseItd = inHeadNorm * 0.00035;
+  const panItd = inHeadNorm * 0.00068 * Math.abs(effectivePan);
   leftItd.delayTime.value = effectivePan > 0 ? (baseItd + panItd) : 0.00001;
   rightItd.delayTime.value = effectivePan <= 0 ? (baseItd + panItd) : 0.00001;
 
-  leftGain.gain.value = 1 - Math.max(0, effectivePan) * 0.55;
-  rightGain.gain.value = 1 - Math.max(0, -effectivePan) * 0.55;
+  leftGain.gain.value = 1 - Math.max(0, effectivePan) * 0.52;
+  rightGain.gain.value = 1 - Math.max(0, -effectivePan) * 0.52;
 
-  const maskFreq = 20000 - inHeadNorm * 2800 - rear * 10500;
-  headMaskFilter.frequency.value = Math.max(3800, maskFreq);
+  const maskFreq = 20000 - inHeadNorm * 2200 - rear * 9500;
+  headMaskFilter.frequency.value = Math.max(4200, maskFreq);
 
-  echoWet.gain.value = (sp.echo / 60) * 0.45;
-  const roomMult = { booth: 0.15, studio: 0.48, club: 0.78, hall: 1.05, cathedral: 1.45 }[sp.room] || 0.48;
-  hallWet.gain.value = (sp.space / 100) * 0.48 * roomMult;
+  echoWet.gain.value = (sp.echo / 60) * 0.35;
+  const roomMult = { booth: 0.15, studio: 0.42, club: 0.68, hall: 0.9, cathedral: 1.15 }[sp.room] || 0.42;
+  hallWet.gain.value = (sp.space / 100) * 0.26 * roomMult;
 }
 
 function updateMediaNotification(track) {
@@ -936,10 +924,10 @@ function drawEqCurve() {
 
 const presets = {
   flat: new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-  rock: new Array(5.5, 4.5, 2, -1.5, -2, 1.5, 4, 5.5, 6, 5),
-  bass: new Array(9, 7.5, 4.5, 1, 0, 0, 1.5, 2.5, 3, 2.5),
-  club: new Array(6, 5, 2, -1, 0, 2, 4, 5.5, 6.5, 6),
-  vocal: new Array(-2, -1, 0, 2, 4.5, 5.5, 4.5, 2.5, 1.5, 0)
+  rock: new Array(5, 4, 2.5, 0.5, -0.5, 1.5, 2.5, 2, 1.5, 2),
+  bass: new Array(7.5, 6, 3.5, 0.5, -0.5, 0, 1, 1.5, 2, 2),
+  club: new Array(6, 4.5, 2, -0.5, 0, 1, 2.5, 3, 2.5, 3),
+  vocal: new Array(-1.5, -1, 0, 1.5, 3, 4, 3, 1.5, 1, 0.5)
 };
 document.querySelectorAll('.preset-btn').forEach(function(btn) {
   btn.onclick = function() {
@@ -986,9 +974,9 @@ function syncSpaceUI() {
   applyAudioParams(); drawRadar();
 }
 
-document.getElementById('spInHead').onclick = function() { sp = { innerHead: 100, pan: 0, width: 145, space: 42, echo: 16, orbit: 0, angle: 0, room: 'studio' }; syncSpaceUI(); };
-document.getElementById('spOrbit').onclick = function() { sp = { innerHead: 95, pan: 0, width: 155, space: 58, echo: 20, orbit: 55, angle: 0, room: 'hall' }; syncSpaceUI(); };
-document.getElementById('spHall').onclick = function() { sp = { innerHead: 75, pan: 0, width: 185, space: 92, echo: 18, orbit: 0, angle: 0, room: 'cathedral' }; syncSpaceUI(); };
+document.getElementById('spInHead').onclick = function() { sp = { innerHead: 95, pan: 0, width: 122, space: 28, echo: 10, orbit: 0, angle: 0, room: 'studio' }; syncSpaceUI(); };
+document.getElementById('spOrbit').onclick = function() { sp = { innerHead: 90, pan: 0, width: 128, space: 35, echo: 14, orbit: 50, angle: 0, room: 'hall' }; syncSpaceUI(); };
+document.getElementById('spHall').onclick = function() { sp = { innerHead: 65, pan: 0, width: 140, space: 48, echo: 12, orbit: 0, angle: 0, room: 'cathedral' }; syncSpaceUI(); };
 document.getElementById('spClean').onclick = function() { sp = { innerHead: 0, pan: 0, width: 100, space: 0, echo: 0, orbit: 0, angle: 0, room: 'booth' }; syncSpaceUI(); };
 
 document.getElementById('inHeadSlider').oninput = function(e) { sp.innerHead = parseInt(e.target.value, 10); syncSpaceUI(); };
@@ -1010,8 +998,8 @@ function drawRadar() {
   ctx.beginPath(); ctx.ellipse(cx, cy, 22, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(cx - 5, cy - 26); ctx.lineTo(cx, cy - 34); ctx.lineTo(cx + 5, cy - 26); ctx.fill();
   const centerRad = ((sp.orbit > 0 ? sp.angle : sp.pan * 0.9) * Math.PI) / 180;
-  const spread = ((15 + (sp.width / 200) * 65) * Math.PI) / 180;
-  const distR = R * (0.38 + (sp.width / 200) * 0.56);
+  const spread = ((15 + (sp.width / 155) * 60) * Math.PI) / 180;
+  const distR = R * (0.38 + (sp.width / 155) * 0.54);
   ctx.fillStyle = '#ff2b36';
   ctx.beginPath(); ctx.arc(cx + Math.sin(centerRad - spread) * distR, cy - Math.cos(centerRad - spread) * distR, 6, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(cx + Math.sin(centerRad + spread) * distR, cy - Math.cos(centerRad + spread) * distR, 6, 0, Math.PI * 2); ctx.fill();
