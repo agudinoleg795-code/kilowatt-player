@@ -643,7 +643,7 @@ function applyAudioParams() {
   const isClean = !eqActive && subDepth === 0 && Math.abs(preampDb) < 0.05 && !is3dOrWidth;
 
   // Запас -2.8 дБ при включении 3D/ширины — ни один пик гитар и вокала не заденет лимитер
-  const autoHr = (maxBoost > 0 ? -maxBoost * 0.55 : 0) + (is3dOrWidth ? -2.8 : 0);
+      const autoHr = (maxBoost > 0 ? -maxBoost * 0.55 : 0) + (is3dOrWidth ? -3.5 : 0);
   preampNode.gain.setTargetAtTime(Math.pow(10, (preampDb + autoHr) / 20), now, 0.02);
 
   if (window.pureBypassGain && window.dspBusGain) {
@@ -652,7 +652,7 @@ function applyAudioParams() {
   }
 
   const widthRatio = sp.width / 100;
-  midGain.gain.setTargetAtTime(1.0 + Math.max(0, widthRatio - 1.0) * 0.25, now, 0.03);
+  midGain.gain.setTargetAtTime(1.0 + Math.max(0, widthRatio - 1.0) * 0.38, now, 0.03);
   sideGain.gain.setTargetAtTime(widthRatio, now, 0.03);
 
   const rad = (sp.angle * Math.PI) / 180;
@@ -961,9 +961,9 @@ function syncSpaceUI() {
   applyAudioParams(); drawRadar();
 }
 
-document.getElementById('spInHead').onclick = function() { sp = { innerHead: 95, pan: 0, width: 112, space: 0, echo: 0, orbit: 0, angle: 0, room: 'studio' }; syncSpaceUI(); };
-document.getElementById('spOrbit').onclick = function() { sp = { innerHead: 95, pan: 0, width: 112, space: 0, echo: 0, orbit: 52, angle: 0, room: 'studio' }; syncSpaceUI(); };
-document.getElementById('spHall').onclick = function() { sp = { innerHead: 60, pan: 0, width: 126, space: 36, echo: 8, orbit: 0, angle: 0, room: 'cathedral' }; syncSpaceUI(); };
+document.getElementById('spInHead').onclick = function() { sp = { innerHead: 95, pan: 0, width: 132, space: 18, echo: 6, orbit: 0, angle: 0, room: 'studio' }; syncSpaceUI(); };
+document.getElementById('spOrbit').onclick = function() { sp = { innerHead: 95, pan: 0, width: 138, space: 24, echo: 8, orbit: 55, angle: 0, room: 'hall' }; syncSpaceUI(); };
+document.getElementById('spHall').onclick = function() { sp = { innerHead: 75, pan: 0, width: 148, space: 46, echo: 12, orbit: 0, angle: 0, room: 'cathedral' }; syncSpaceUI(); };
 document.getElementById('spClean').onclick = function() { sp = { innerHead: 0, pan: 0, width: 100, space: 0, echo: 0, orbit: 0, angle: 0, room: 'booth' }; syncSpaceUI(); };
 
 document.getElementById('inHeadSlider').oninput = function(e) { sp.innerHead = parseInt(e.target.value, 10); syncSpaceUI(); };
