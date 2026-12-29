@@ -643,7 +643,7 @@ function applyAudioParams() {
   const isClean = !eqActive && subDepth === 0 && Math.abs(preampDb) < 0.05 && !is3dOrWidth;
 
   // Запас -2.8 дБ при включении 3D/ширины — ни один пик гитар и вокала не заденет лимитер
-      const autoHr = (maxBoost > 0 ? -maxBoost * 0.55 : 0) + (is3dOrWidth ? -3.5 : 0);
+  const autoHr = maxBoost > 0 ? -maxBoost * 0.45 : 0;
   preampNode.gain.setTargetAtTime(Math.pow(10, (preampDb + autoHr) / 20), now, 0.02);
 
   if (window.pureBypassGain && window.dspBusGain) {
@@ -652,7 +652,7 @@ function applyAudioParams() {
   }
 
   const widthRatio = sp.width / 100;
-  midGain.gain.setTargetAtTime(1.0 + Math.max(0, widthRatio - 1.0) * 0.38, now, 0.03);
+  midGain.gain.setTargetAtTime(1.0 + Math.max(0, widthRatio - 1.0) * 0.35, now, 0.03);
   sideGain.gain.setTargetAtTime(widthRatio, now, 0.03);
 
   const rad = (sp.angle * Math.PI) / 180;
@@ -668,11 +668,12 @@ function applyAudioParams() {
   }
 
   if (window.leftEarFilter && window.rightEarFilter) {
-    const shadowL = -Math.max(0, effectivePan) * 5.0 - rear * 4.0;
-    const shadowR = -Math.max(0, -effectivePan) * 5.0 - rear * 4.0;
+    const shadowL = 0.8 - Math.max(0, effectivePan) * 2.5 - rear * 2.0;
+    const shadowR = 0.8 - Math.max(0, -effectivePan) * 2.5 - rear * 2.0;
     window.leftEarFilter.gain.setTargetAtTime(shadowL, now, 0.025);
     window.rightEarFilter.gain.setTargetAtTime(shadowR, now, 0.025);
   }
+
 
   const panDrop = sp.orbit > 0 ? 0.3 : 0.55;
   if (window.leftGain && window.rightGain) {
