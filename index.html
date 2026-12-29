@@ -15,21 +15,22 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
-    width: 100vw;
+    width: 100%;
     height: 100dvh;
     overflow: hidden;
     background-color: var(--bg);
     background-image:
       linear-gradient(180deg, rgba(7,4,4,0.08) 0%, rgba(7,4,4,0.74) 55%, rgba(5,3,3,0.98) 100%),
       url('bg2.jpg'), url('list.webp');
-    background-size: 102% auto;
-    background-position: 50% 18px;
+    background-size: 100% auto;
+    background-position: center 14px;
     background-repeat: no-repeat;
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    align-items: center;
     padding: 12px 14px 14px;
   }
   .top-space {
@@ -42,7 +43,7 @@
     padding-bottom: 4px;
     min-height: 0;
   }
-  #specCanvas { width: 100%; max-width: 360px; height: 44px; opacity: 0.95; }
+  #specCanvas { width: 100%; max-width: 360px; height: 44px; opacity: 0.95; display: block; margin: 0 auto; }
   .bottom-area {
     width: 100%;
     max-width: 370px;
@@ -160,7 +161,7 @@
     display: none;
     position: fixed;
     inset: 0;
-    width: 100vw;
+    width: 100%;
     height: 100dvh;
     background: #0a0404;
     z-index: 100;
@@ -242,7 +243,6 @@
   .fx-card { background: #140707; border: 1px solid rgba(225, 22, 32, 0.3); border-radius: 11px; padding: 7px 10px; }
   .fx-label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #f0dada; }
   .fx-label span:last-child { color: var(--red-bright); }
-
   #radarCanvas { width: 148px; height: 148px; margin: 0 auto; display: block; touch-action: none; }
   .room-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
   .room-btn {
@@ -511,9 +511,7 @@ function initSilentWav() {
     view.setUint16(34, 16, true);
     writeStr(36, 'data');
     view.setUint32(40, samples * 2, true);
-    for (let i = 0; i < samples; i++) {
-      view.setInt16(44 + i * 2, (i % 2 === 0 ? 4 : -4), true);
-    }
+    for (let i = 0; i < samples; i++) view.setInt16(44 + i * 2, (i % 2 === 0 ? 4 : -4), true);
     silentAnchor.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
     silentAnchor.volume = 0.05;
   } catch (e) {}
@@ -552,144 +550,76 @@ function initAudioGraph() {
   const splitter = audioCtx.createChannelSplitter(2);
   const merger = audioCtx.createChannelMerger(2);
 
-  const invR = audioCtx.createGain();
-  invR.gain.value = -1.0;
-  const sideSum = audioCtx.createGain();
-  sideSum.gain.value = 0.5;
-  const midSum = audioCtx.createGain();
-  midSum.gain.value = 0.5;
+  const invR = audioCtx.createGain(); invR.gain.value = -1.0;
+  const sideSum = audioCtx.createGain(); sideSum.gain.value = 0.5;
+  const midSum = audioCtx.createGain(); midSum.gain.value = 0.5;
 
-  midGain = audioCtx.createGain();
-  midGain.gain.value = 1.0;
-  sideGain = audioCtx.createGain();
-  sideGain.gain.value = 1.0;
-  const sideInvOut = audioCtx.createGain();
-  sideInvOut.gain.value = -1.0;
+  midGain = audioCtx.createGain(); midGain.gain.value = 1.0;
+  sideGain = audioCtx.createGain(); sideGain.gain.value = 1.0;
+  const sideInvOut = audioCtx.createGain(); sideInvOut.gain.value = -1.0;
 
-  window.crossFeedL = audioCtx.createGain();
-  window.crossFeedR = audioCtx.createGain();
-  window.crossFeedL.gain.value = 0;
-  window.crossFeedR.gain.value = 0;
-  const crossDelay = audioCtx.createDelay(0.05);
-  crossDelay.delayTime.value = 0.00045;
+  window.crossFeedL = audioCtx.createGain(); window.crossFeedR = audioCtx.createGain();
+  window.crossFeedL.gain.value = 0; window.crossFeedR.gain.value = 0;
+  const crossDelay = audioCtx.createDelay(0.05); crossDelay.delayTime.value = 0.00045;
 
-  leftItd = audioCtx.createDelay(0.05);
-  rightItd = audioCtx.createDelay(0.05);
-  leftGain = audioCtx.createGain();
-  rightGain = audioCtx.createGain();
+  leftItd = audioCtx.createDelay(0.05); rightItd = audioCtx.createDelay(0.05);
+  leftGain = audioCtx.createGain(); rightGain = audioCtx.createGain();
 
-  echoDelayL = audioCtx.createDelay(1.0);
-  echoDelayR = audioCtx.createDelay(1.0);
-  echoDelayL.delayTime.value = 0.26;
-  echoDelayR.delayTime.value = 0.39;
-  const echoFb = audioCtx.createGain();
-  echoFb.gain.value = 0.25;
-  echoWet = audioCtx.createGain();
-  echoWet.gain.value = 0;
+  echoDelayL = audioCtx.createDelay(1.0); echoDelayR = audioCtx.createDelay(1.0);
+  echoDelayL.delayTime.value = 0.26; echoDelayR.delayTime.value = 0.39;
+  const echoFb = audioCtx.createGain(); echoFb.gain.value = 0.25;
+  echoWet = audioCtx.createGain(); echoWet.gain.value = 0;
 
   const hallMerger = audioCtx.createChannelMerger(2);
-  const hallLp = audioCtx.createBiquadFilter();
-  hallLp.type = 'lowpass';
-  hallLp.frequency.value = 2100;
-  hallWet = audioCtx.createGain();
-  hallWet.gain.value = 0;
+  const hallLp = audioCtx.createBiquadFilter(); hallLp.type = 'lowpass'; hallLp.frequency.value = 2100;
+  hallWet = audioCtx.createGain(); hallWet.gain.value = 0;
 
   new Array(0.029, 0.043, 0.061, 0.083, 0.109, 0.137).forEach(function(t, idx) {
-    const d = audioCtx.createDelay(0.25);
-    d.delayTime.value = t;
-    const fb = audioCtx.createGain();
-    fb.gain.value = 0.46;
-    merger.connect(d);
-    d.connect(fb);
-    fb.connect(d);
-    d.connect(hallMerger, 0, idx % 2);
+    const d = audioCtx.createDelay(0.25); d.delayTime.value = t;
+    const fb = audioCtx.createGain(); fb.gain.value = 0.46;
+    merger.connect(d); d.connect(fb); fb.connect(d); d.connect(hallMerger, 0, idx % 2);
   });
-  hallMerger.connect(hallLp);
-  hallLp.connect(hallWet);
+  hallMerger.connect(hallLp); hallLp.connect(hallWet);
 
   limiter = audioCtx.createDynamicsCompressor();
-  limiter.threshold.value = -0.8;
-  limiter.knee.value = 6.0;
-  limiter.ratio.value = 12.0;
-  limiter.attack.value = 0.003;
-  limiter.release.value = 0.15;
+  limiter.threshold.value = -0.8; limiter.knee.value = 6.0; limiter.ratio.value = 12.0; limiter.attack.value = 0.003; limiter.release.value = 0.15;
 
-  masterGain = audioCtx.createGain();
-  masterGain.gain.value = masterVol;
-
-  analyser = audioCtx.createAnalyser();
-  analyser.fftSize = 128;
-  analyser.smoothingTimeConstant = 0.72;
+  masterGain = audioCtx.createGain(); masterGain.gain.value = masterVol;
+  analyser = audioCtx.createAnalyser(); analyser.fftSize = 128; analyser.smoothingTimeConstant = 0.72;
 
   let node = preampNode;
   eqFilters.forEach(function(f) { node.connect(f); node = f; });
-  node.connect(subWarmth);
-  subWarmth.connect(headMaskFilter);
+  node.connect(subWarmth); subWarmth.connect(headMaskFilter);
 
   headMaskFilter.connect(splitter);
-  splitter.connect(midSum, 0);
-  splitter.connect(midSum, 1);
-  midSum.connect(midGain);
+  splitter.connect(midSum, 0); splitter.connect(midSum, 1); midSum.connect(midGain);
+  splitter.connect(sideSum, 0); splitter.connect(invR, 1); invR.connect(sideSum); sideSum.connect(sideGain);
 
-  splitter.connect(sideSum, 0);
-  splitter.connect(invR, 1);
-  invR.connect(sideSum);
-  sideSum.connect(sideGain);
+  const outL = audioCtx.createGain(), outR = audioCtx.createGain();
+  midGain.connect(outL); sideGain.connect(outL);
+  midGain.connect(outR); sideGain.connect(sideInvOut); sideInvOut.connect(outR);
 
-  const outL = audioCtx.createGain();
-  const outR = audioCtx.createGain();
-  midGain.connect(outL);
-  sideGain.connect(outL);
-  midGain.connect(outR);
-  sideGain.connect(sideInvOut);
-  sideInvOut.connect(outR);
+  outL.connect(crossDelay); crossDelay.connect(window.crossFeedR); window.crossFeedR.connect(rightItd);
+  outR.connect(crossDelay); crossDelay.connect(window.crossFeedL); window.crossFeedL.connect(leftItd);
+  outL.connect(leftItd); leftItd.connect(leftGain); leftGain.connect(merger, 0, 0);
+  outR.connect(rightItd); rightItd.connect(rightGain); rightGain.connect(merger, 0, 1);
 
-  outL.connect(crossDelay);
-  crossDelay.connect(window.crossFeedR);
-  window.crossFeedR.connect(rightItd);
-
-  outR.connect(crossDelay);
-  crossDelay.connect(window.crossFeedL);
-  window.crossFeedL.connect(leftItd);
-
-  outL.connect(leftItd);
-  leftItd.connect(leftGain);
-  leftGain.connect(merger, 0, 0);
-
-  outR.connect(rightItd);
-  rightItd.connect(rightGain);
-  rightGain.connect(merger, 0, 1);
-
-  merger.connect(limiter);
-  hallWet.connect(limiter);
-
-  merger.connect(echoDelayL);
-  echoDelayL.connect(echoDelayR);
-  echoDelayR.connect(echoFb);
-  echoFb.connect(echoDelayL);
-  echoDelayL.connect(echoWet);
-  echoDelayR.connect(echoWet);
-  echoWet.connect(limiter);
-
-  limiter.connect(masterGain);
-  masterGain.connect(analyser);
-  analyser.connect(audioCtx.destination);
+  merger.connect(limiter); hallWet.connect(limiter);
+  merger.connect(echoDelayL); echoDelayL.connect(echoDelayR); echoDelayR.connect(echoFb); echoFb.connect(echoDelayL);
+  echoDelayL.connect(echoWet); echoDelayR.connect(echoWet); echoWet.connect(limiter);
+  limiter.connect(masterGain); masterGain.connect(analyser); analyser.connect(audioCtx.destination);
 }
 function applyAudioParams() {
   if (!audioCtx) return;
   let maxBoost = 0;
-  eqGains.forEach(function(g, i) {
-    if (eqFilters[i]) eqFilters[i].gain.value = g;
-    if (g > maxBoost) maxBoost = g;
-  });
+  eqGains.forEach(function(g, i) { if (eqFilters[i]) eqFilters[i].gain.value = g; if (g > maxBoost) maxBoost = g; });
   subWarmth.gain.value = (subDepth / 100) * 6.0;
 
   const autoHr = maxBoost > 0 ? -maxBoost * 0.55 : 0;
-  const totalDb = preampDb + autoHr;
-  preampNode.gain.value = Math.pow(10, totalDb / 20);
+  preampNode.gain.value = Math.pow(10, (preampDb + autoHr) / 20);
 
   const rad = (sp.angle * Math.PI) / 180;
-  const effectivePan = sp.orbit > 0 ? Math.sin(rad) : (sp.pan / 100);
+  const effectivePan = sp.orbit > 0 ? Math.sin(rad) * 0.72 : (sp.pan / 100);
   const rear = sp.orbit > 0 ? Math.max(0, -Math.cos(rad)) : 0;
 
   const inHeadNorm = sp.innerHead / 100;
@@ -700,16 +630,18 @@ function applyAudioParams() {
   if (window.crossFeedL) window.crossFeedL.gain.value = -inHeadNorm * 0.22;
   if (window.crossFeedR) window.crossFeedR.gain.value = -inHeadNorm * 0.22;
 
-  const baseItd = inHeadNorm * 0.00035;
-  const panItd = inHeadNorm * 0.00068 * Math.abs(effectivePan);
+  const baseItd = inHeadNorm * 0.00038;
+  const panItd = (sp.orbit > 0 ? 0.00085 : inHeadNorm * 0.00068) * Math.abs(effectivePan);
   leftItd.delayTime.value = effectivePan > 0 ? (baseItd + panItd) : 0.00001;
   rightItd.delayTime.value = effectivePan <= 0 ? (baseItd + panItd) : 0.00001;
 
-  leftGain.gain.value = 1 - Math.max(0, effectivePan) * 0.52;
-  rightGain.gain.value = 1 - Math.max(0, -effectivePan) * 0.52;
+  // Плавное вращение без сильных провалов громкости
+  const panDrop = sp.orbit > 0 ? 0.24 : 0.52;
+  leftGain.gain.value = 1 - Math.max(0, effectivePan) * panDrop;
+  rightGain.gain.value = 1 - Math.max(0, -effectivePan) * panDrop;
 
-  const maskFreq = 20000 - inHeadNorm * 2200 - rear * 9500;
-  headMaskFilter.frequency.value = Math.max(4200, maskFreq);
+  const maskFreq = 20000 - inHeadNorm * 2200 - rear * 5500;
+  headMaskFilter.frequency.value = Math.max(6500, maskFreq);
 
   echoWet.gain.value = (sp.echo / 60) * 0.35;
   const roomMult = { booth: 0.15, studio: 0.42, club: 0.68, hall: 0.9, cathedral: 1.15 }[sp.room] || 0.42;
@@ -718,11 +650,8 @@ function applyAudioParams() {
 
 function updateMediaNotification(track) {
   try {
-    if (isPlaying && silentAnchor.src) {
-      silentAnchor.play().catch(function() {});
-    } else {
-      silentAnchor.pause();
-    }
+    if (isPlaying && silentAnchor.src) silentAnchor.play().catch(function() {});
+    else silentAnchor.pause();
   } catch (e) {}
 
   const meta = {
@@ -754,7 +683,6 @@ function updateMediaNotification(track) {
     }
   } catch (e) {}
 }
-
 function stopSource() {
   if (sourceNode) {
     try { sourceNode.onended = null; sourceNode.stop(); sourceNode.disconnect(); } catch (e) {}
@@ -775,7 +703,10 @@ function startBufferAt(offset) {
   sourceNode.start(0, safeOffset);
   isPlaying = true;
   playIcon.innerHTML = SVG_PAUSE;
-  if (tracks[currentIndex]) updateMediaNotification(tracks[currentIndex]);
+  if (tracks[currentIndex]) {
+    trackArtistEl.textContent = tracks[currentIndex].folder || 'День Напрокат';
+    updateMediaNotification(tracks[currentIndex]);
+  }
 }
 
 function playTrack(index) {
@@ -790,7 +721,7 @@ function playTrack(index) {
   const track = tracks[index];
 
   trackTitleEl.textContent = track.title;
-  trackArtistEl.textContent = 'Загрузка...';
+  trackArtistEl.textContent = track.folder || 'День Напрокат';
   renderPlaylist();
   try { silentAnchor.play().catch(function() {}); } catch (e) {}
 
@@ -886,14 +817,20 @@ document.getElementById('filePicker').onchange = function(e) {
   renderPlaylist(); listDrawer.classList.remove('open'); playTrack(0);
 };
 
-playBtn.onclick = togglePlay; prevBtn.onclick = playPrev; nextBtn.onclick = function() { playNext(true); };
+playBtn.onclick = togglePlay;
+prevBtn.onclick = playPrev;
+nextBtn.onclick = function() { playNext(true); };
 seekBar.oninput = function() {
   if (!audioBuffer) return;
-  const target = (seekBar.value / 100) * audioBuffer.duration;
-  pauseOffset = target;
-  if (isPlaying) startBufferAt(target);
+  const t = (seekBar.value / 100) * audioBuffer.duration;
+  pauseOffset = t;
+  if (isPlaying) startBufferAt(t);
 };
-document.getElementById('btnShuffle').onclick = function() { isShuffle = !isShuffle; this.classList.toggle('active', isShuffle); };
+
+document.getElementById('btnShuffle').onclick = function() {
+  isShuffle = !isShuffle;
+  this.classList.toggle('active', isShuffle);
+};
 document.getElementById('btnRepeat').onclick = function() {
   isRepeat = (isRepeat + 1) % 3;
   this.classList.toggle('active', isRepeat > 0);
@@ -909,8 +846,10 @@ document.getElementById('btnSpaceToggle').onclick = function() { closeAll(); spa
 document.getElementById('closeList').onclick = closeAll;
 document.getElementById('closeEq').onclick = closeAll;
 document.getElementById('closeSpace').onclick = closeAll;
+
 document.getElementById('volSlider').oninput = function(e) {
-  const v = parseInt(e.target.value, 10); masterVol = v / 100;
+  const v = parseInt(e.target.value, 10);
+  masterVol = v / 100;
   if (masterGain) masterGain.gain.value = masterVol;
   document.getElementById('volPct').textContent = v + '%';
 };
@@ -925,6 +864,7 @@ function drawEqCurve() {
   });
   ctx.stroke();
 }
+
 const presets = {
   flat: new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
   rock: new Array(5, 4, 2.5, 0.5, -0.5, 1.5, 2.5, 2, 1.5, 2),
@@ -932,6 +872,7 @@ const presets = {
   club: new Array(6, 4.5, 2, -0.5, 0, 1, 2.5, 3, 2.5, 3),
   vocal: new Array(-1.5, -1, 0, 1.5, 3, 4, 3, 1.5, 1, 0.5)
 };
+
 document.querySelectorAll('.preset-btn').forEach(function(btn) {
   btn.onclick = function() {
     document.querySelectorAll('.preset-btn').forEach(function(b) { b.classList.remove('active'); });
@@ -941,34 +882,50 @@ document.querySelectorAll('.preset-btn').forEach(function(btn) {
     applyAudioParams(); drawEqCurve();
   };
 });
+
 document.querySelectorAll('.eq-slider').forEach(function(sl) {
   sl.oninput = function() {
-    const idx = parseInt(sl.dataset.idx, 10); eqGains[idx] = parseFloat(sl.value);
-    sl.nextElementSibling.textContent = eqGains[idx]; applyAudioParams(); drawEqCurve();
+    const idx = parseInt(sl.dataset.idx, 10);
+    eqGains[idx] = parseFloat(sl.value);
+    sl.nextElementSibling.textContent = eqGains[idx];
+    applyAudioParams(); drawEqCurve();
   };
 });
+
 document.getElementById('subSlider').oninput = function(e) {
-  subDepth = parseInt(e.target.value, 10); document.getElementById('subVal').textContent = subDepth + '%'; applyAudioParams();
+  subDepth = parseInt(e.target.value, 10);
+  document.getElementById('subVal').textContent = subDepth + '%';
+  applyAudioParams();
 };
+
 document.getElementById('preampSlider').oninput = function(e) {
-  preampDb = parseFloat(e.target.value); document.getElementById('preampVal').textContent = (preampDb > 0 ? '+' : '') + preampDb.toFixed(1) + ' dB'; applyAudioParams();
+  preampDb = parseFloat(e.target.value);
+  document.getElementById('preampVal').textContent = (preampDb > 0 ? '+' : '') + preampDb.toFixed(1) + ' dB';
+  applyAudioParams();
 };
 
 function syncSpaceUI() {
-  document.getElementById('inHeadSlider').value = sp.innerHead; document.getElementById('inHeadVal').textContent = sp.innerHead + '%';
+  document.getElementById('inHeadSlider').value = sp.innerHead;
+  document.getElementById('inHeadVal').textContent = sp.innerHead + '%';
   document.getElementById('panSlider').value = sp.pan;
   document.getElementById('panVal').textContent = Math.abs(sp.pan) < 4 ? 'ЦЕНТР' : (sp.pan < 0 ? 'ЛЕВО ' + Math.abs(sp.pan) + '%' : 'ПРАВО ' + sp.pan + '%');
-  document.getElementById('widthSlider').value = sp.width; document.getElementById('widthVal').textContent = sp.width + '%';
-  document.getElementById('orbitSlider').value = sp.orbit; document.getElementById('orbitVal').textContent = sp.orbit === 0 ? 'ВЫКЛ' : sp.orbit + '%';
-  document.getElementById('spaceSlider').value = sp.space; document.getElementById('spaceVal').textContent = sp.space + '%';
-  document.getElementById('echoSlider').value = sp.echo; document.getElementById('echoVal').textContent = sp.echo + '%';
+  document.getElementById('widthSlider').value = sp.width;
+  document.getElementById('widthVal').textContent = sp.width + '%';
+  document.getElementById('orbitSlider').value = sp.orbit;
+  document.getElementById('orbitVal').textContent = sp.orbit === 0 ? 'ВЫКЛ' : sp.orbit + '%';
+  document.getElementById('spaceSlider').value = sp.space;
+  document.getElementById('spaceVal').textContent = sp.space + '%';
+  document.getElementById('echoSlider').value = sp.echo;
+  document.getElementById('echoVal').textContent = sp.echo + '%';
   document.querySelectorAll('.room-btn').forEach(function(b) { b.classList.toggle('active', b.dataset.room === sp.room); });
   applyAudioParams(); drawRadar();
 }
+
 document.getElementById('spInHead').onclick = function() { sp = { innerHead: 95, pan: 0, width: 122, space: 28, echo: 10, orbit: 0, angle: 0, room: 'studio' }; syncSpaceUI(); };
 document.getElementById('spOrbit').onclick = function() { sp = { innerHead: 90, pan: 0, width: 128, space: 35, echo: 14, orbit: 50, angle: 0, room: 'hall' }; syncSpaceUI(); };
 document.getElementById('spHall').onclick = function() { sp = { innerHead: 65, pan: 0, width: 140, space: 48, echo: 12, orbit: 0, angle: 0, room: 'cathedral' }; syncSpaceUI(); };
 document.getElementById('spClean').onclick = function() { sp = { innerHead: 0, pan: 0, width: 100, space: 0, echo: 0, orbit: 0, angle: 0, room: 'booth' }; syncSpaceUI(); };
+
 document.getElementById('inHeadSlider').oninput = function(e) { sp.innerHead = parseInt(e.target.value, 10); syncSpaceUI(); };
 document.getElementById('panSlider').oninput = function(e) { sp.pan = parseInt(e.target.value, 10); sp.orbit = 0; syncSpaceUI(); };
 document.getElementById('widthSlider').oninput = function(e) { sp.width = parseInt(e.target.value, 10); syncSpaceUI(); };
@@ -993,6 +950,7 @@ function drawRadar() {
   ctx.beginPath(); ctx.arc(cx + Math.sin(centerRad - spread) * distR, cy - Math.cos(centerRad - spread) * distR, 6, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(cx + Math.sin(centerRad + spread) * distR, cy - Math.cos(centerRad + spread) * distR, 6, 0, Math.PI * 2); ctx.fill();
 }
+
 radarCanvas.addEventListener('pointerdown', function(e) {
   const r = radarCanvas.getBoundingClientRect();
   const x = e.clientX - r.left - r.width / 2, yUp = r.height / 2 - (e.clientY - r.top);
